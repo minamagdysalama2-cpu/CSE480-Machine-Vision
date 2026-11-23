@@ -1,0 +1,1 @@
+"""Color feature extraction utilities."""
