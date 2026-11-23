@@ -1,0 +1,41 @@
+
+# ==========================================
+# CSE480 - Machine Vision Project
+# Python Dependencies
+# ==========================================
+
+# Numerical computing and feature matrices
+numpy
+
+# Data organization and experimental results
+pandas
+
+# Plotting, graphs, and image visualization
+matplotlib
+
+# Image loading, resizing, filtering, and processing
+opencv-python
+
+# Image reading and manipulation
+Pillow
+
+# Image processing utilities
+scikit-image
+
+# Machine learning utilities and feature selection support
+scikit-learn
+
+# Scientific computing and mathematical operations
+scipy
+
+# Deep learning framework
+torch
+
+# Pretrained models and computer vision utilities
+torchvision
+
+# Interactive experiments and project demonstrations
+jupyter
+
+# Progress bars for long-running operations
+tqdm
