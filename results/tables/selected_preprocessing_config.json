@@ -1,0 +1,19 @@
+{
+  "resolution": [
+    128,
+    128
+  ],
+  "interpolation": "auto",
+  "operation": "contrast_stretch",
+  "params": {
+    "lower_percentile": 2.0,
+    "upper_percentile": 98.0,
+    "mode": "per_channel"
+  },
+  "selection_criterion": "Highest 1-NN VAL accuracy (tie-break: lowest ms/image)",
+  "selected_experiment_id": "P09",
+  "val_accuracy": 0.149457,
+  "val_macro_f1": 0.142499,
+  "descriptor": "fixed_color_hist_grid_grad_216d",
+  "classifier": "numpy_1nn_euclidean_train_zscore"
+}

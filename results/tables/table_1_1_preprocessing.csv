@@ -1,0 +1,17 @@
+experiment_id,phase,operation,parameters,resolution,descriptor,classifier,feature_count,val_accuracy,val_macro_f1,preprocess_ms_per_image,feature_ms_per_image,total_ms_per_image,total_elapsed_sec,is_selected
+R1,resolution,none,{},128x128,fixed_color_hist_grid_grad_216d,numpy_1nn_euclidean_train_zscore,216,0.138587,0.122522,1.5688,8.5708,10.1396,37.41,False
+R2,resolution,none,{},96x96,fixed_color_hist_grid_grad_216d,numpy_1nn_euclidean_train_zscore,216,0.134511,0.123323,1.4289,5.4069,6.8358,25.236,False
+R3,resolution,none,{},64x64,fixed_color_hist_grid_grad_216d,numpy_1nn_euclidean_train_zscore,216,0.125,0.114922,1.0923,2.4604,3.5527,13.156,False
+P01,operation,mean_filter,"{""border_mode"": ""reflect"", ""kernel_size"": 3}",128x128,fixed_color_hist_grid_grad_216d,numpy_1nn_euclidean_train_zscore,216,0.138587,0.127745,4.0561,9.4822,13.5383,49.937,False
+P02,operation,mean_filter,"{""border_mode"": ""reflect"", ""kernel_size"": 5}",128x128,fixed_color_hist_grid_grad_216d,numpy_1nn_euclidean_train_zscore,216,0.138587,0.131121,5.8353,10.9423,16.7776,61.858,False
+P03,operation,gaussian_filter,"{""border_mode"": ""reflect"", ""kernel_size"": 3, ""sigma"": 0.8}",128x128,fixed_color_hist_grid_grad_216d,numpy_1nn_euclidean_train_zscore,216,0.133152,0.124592,4.5133,10.0568,14.5701,53.709,False
+P04,operation,gaussian_filter,"{""border_mode"": ""reflect"", ""kernel_size"": 5, ""sigma"": 1.0}",128x128,fixed_color_hist_grid_grad_216d,numpy_1nn_euclidean_train_zscore,216,0.133152,0.121285,71.6402,6.2976,77.9378,286.861,False
+P05,operation,median_filter,"{""border_mode"": ""reflect"", ""kernel_size"": 3}",128x128,fixed_color_hist_grid_grad_216d,numpy_1nn_euclidean_train_zscore,216,0.134511,0.124649,9.048,5.7672,14.8152,54.571,False
+P06,operation,hist_eq,"{""mode"": ""hsv_v""}",128x128,fixed_color_hist_grid_grad_216d,numpy_1nn_euclidean_train_zscore,216,0.144022,0.132219,0.6807,2.2377,2.9184,10.775,False
+P07,operation,hist_eq,"{""mode"": ""per_channel""}",128x128,fixed_color_hist_grid_grad_216d,numpy_1nn_euclidean_train_zscore,216,0.110054,0.100274,0.9037,2.6029,3.5067,12.94,False
+P08,operation,contrast_stretch,"{""lower_percentile"": 2.0, ""mode"": ""hsv_v"", ""upper_percentile"": 98.0}",128x128,fixed_color_hist_grid_grad_216d,numpy_1nn_euclidean_train_zscore,216,0.138587,0.128622,1.121,3.859,4.9801,18.384,False
+P09,operation,contrast_stretch,"{""lower_percentile"": 2.0, ""mode"": ""per_channel"", ""upper_percentile"": 98.0}",128x128,fixed_color_hist_grid_grad_216d,numpy_1nn_euclidean_train_zscore,216,0.149457,0.142499,0.876,2.1949,3.0709,11.336,True
+P10,operation,minmax_norm,"{""per_channel"": false}",128x128,fixed_color_hist_grid_grad_216d,numpy_1nn_euclidean_train_zscore,216,0.144022,0.12898,0.5613,2.2533,2.8146,10.394,False
+P11,operation,minmax_norm,"{""per_channel"": true}",128x128,fixed_color_hist_grid_grad_216d,numpy_1nn_euclidean_train_zscore,216,0.133152,0.120254,0.6753,2.2806,2.9559,10.915,False
+P12,operation,zscore_norm,"{""per_channel"": false}",128x128,fixed_color_hist_grid_grad_216d,numpy_1nn_euclidean_train_zscore,216,0.134511,0.124438,0.6121,2.3029,2.915,10.764,False
+P13,operation,zscore_norm,"{""per_channel"": true}",128x128,fixed_color_hist_grid_grad_216d,numpy_1nn_euclidean_train_zscore,216,0.138587,0.13599,0.7034,2.2929,2.9963,11.062,False

@@ -1,0 +1,39 @@
+{
+  "created_utc": "2026-12-03T08:26:41.012117+00:00",
+  "member": "Member 1 \u2014 Dataset & Preprocessing",
+  "milestone": "Milestone 1",
+  "split_seed": 42,
+  "n_train": 2944,
+  "n_val": 736,
+  "test_used_for_selection": false,
+  "image_load_elapsed_sec": 24.626,
+  "baseline_resolution_selected": [
+    128,
+    128
+  ],
+  "selected_configuration": {
+    "resolution": [
+      128,
+      128
+    ],
+    "interpolation": "auto",
+    "operation": "contrast_stretch",
+    "params": {
+      "lower_percentile": 2.0,
+      "upper_percentile": 98.0,
+      "mode": "per_channel"
+    },
+    "selection_criterion": "Highest 1-NN VAL accuracy (tie-break: lowest ms/image)",
+    "selected_experiment_id": "P09",
+    "val_accuracy": 0.149457,
+    "val_macro_f1": 0.142499,
+    "descriptor": "fixed_color_hist_grid_grad_216d",
+    "classifier": "numpy_1nn_euclidean_train_zscore"
+  },
+  "hardware": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "processor": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
+    "python_version": "3.13.5"
+  },
+  "total_experiments": 16
+}

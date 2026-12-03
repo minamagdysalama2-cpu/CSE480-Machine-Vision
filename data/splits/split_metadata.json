@@ -1,0 +1,284 @@
+{
+  "dataset": "Oxford-IIIT Pet",
+  "created_utc": "2026-12-03T08:14:06.874480+00:00",
+  "random_seed": 42,
+  "val_ratio_of_trainval": 0.2,
+  "stratification_method": "sklearn.model_selection.train_test_split(stratify=breed_label) on official trainval.txt",
+  "ordering_policy": "Preserves exact relative row order from official annotations/trainval.txt and annotations/test.txt",
+  "test_set_policy": "Official annotations/test.txt kept 100% untouched as TEST",
+  "counts": {
+    "train": 2944,
+    "val": 736,
+    "test": 3669,
+    "trainval_total": 3680,
+    "grand_total": 7349
+  },
+  "num_classes": 37,
+  "overlap_checks": {
+    "train_val_overlap": 0,
+    "train_test_overlap": 0,
+    "val_test_overlap": 0
+  },
+  "files_verified_on_disk": true,
+  "per_breed_counts": {
+    "Abyssinian": {
+      "label": 0,
+      "train": 80,
+      "val": 20,
+      "test": 98,
+      "total": 198
+    },
+    "american_bulldog": {
+      "label": 1,
+      "train": 80,
+      "val": 20,
+      "test": 100,
+      "total": 200
+    },
+    "american_pit_bull_terrier": {
+      "label": 2,
+      "train": 80,
+      "val": 20,
+      "test": 100,
+      "total": 200
+    },
+    "basset_hound": {
+      "label": 3,
+      "train": 80,
+      "val": 20,
+      "test": 100,
+      "total": 200
+    },
+    "beagle": {
+      "label": 4,
+      "train": 80,
+      "val": 20,
+      "test": 100,
+      "total": 200
+    },
+    "Bengal": {
+      "label": 5,
+      "train": 80,
+      "val": 20,
+      "test": 100,
+      "total": 200
+    },
+    "Birman": {
+      "label": 6,
+      "train": 80,
+      "val": 20,
+      "test": 100,
+      "total": 200
+    },
+    "Bombay": {
+      "label": 7,
+      "train": 77,
+      "val": 19,
+      "test": 88,
+      "total": 184
+    },
+    "boxer": {
+      "label": 8,
+      "train": 80,
+      "val": 20,
+      "test": 99,
+      "total": 199
+    },
+    "British_Shorthair": {
+      "label": 9,
+      "train": 80,
+      "val": 20,
+      "test": 100,
+      "total": 200
+    },
+    "chihuahua": {
+      "label": 10,
+      "train": 80,
+      "val": 20,
+      "test": 100,
+      "total": 200
+    },
+    "Egyptian_Mau": {
+      "label": 11,
+      "train": 74,
+      "val": 19,
+      "test": 97,
+      "total": 190
+    },
+    "english_cocker_spaniel": {
+      "label": 12,
+      "train": 77,
+      "val": 19,
+      "test": 100,
+      "total": 196
+    },
+    "english_setter": {
+      "label": 13,
+      "train": 80,
+      "val": 20,
+      "test": 100,
+      "total": 200
+    },
+    "german_shorthaired": {
+      "label": 14,
+      "train": 80,
+      "val": 20,
+      "test": 100,
+      "total": 200
+    },
+    "great_pyrenees": {
+      "label": 15,
+      "train": 80,
+      "val": 20,
+      "test": 100,
+      "total": 200
+    },
+    "havanese": {
+      "label": 16,
+      "train": 80,
+      "val": 20,
+      "test": 100,
+      "total": 200
+    },
+    "japanese_chin": {
+      "label": 17,
+      "train": 80,
+      "val": 20,
+      "test": 100,
+      "total": 200
+    },
+    "keeshond": {
+      "label": 18,
+      "train": 80,
+      "val": 20,
+      "test": 99,
+      "total": 199
+    },
+    "leonberger": {
+      "label": 19,
+      "train": 80,
+      "val": 20,
+      "test": 100,
+      "total": 200
+    },
+    "Maine_Coon": {
+      "label": 20,
+      "train": 80,
+      "val": 20,
+      "test": 100,
+      "total": 200
+    },
+    "miniature_pinscher": {
+      "label": 21,
+      "train": 80,
+      "val": 20,
+      "test": 100,
+      "total": 200
+    },
+    "newfoundland": {
+      "label": 22,
+      "train": 77,
+      "val": 19,
+      "test": 100,
+      "total": 196
+    },
+    "Persian": {
+      "label": 23,
+      "train": 80,
+      "val": 20,
+      "test": 100,
+      "total": 200
+    },
+    "pomeranian": {
+      "label": 24,
+      "train": 80,
+      "val": 20,
+      "test": 100,
+      "total": 200
+    },
+    "pug": {
+      "label": 25,
+      "train": 80,
+      "val": 20,
+      "test": 100,
+      "total": 200
+    },
+    "Ragdoll": {
+      "label": 26,
+      "train": 80,
+      "val": 20,
+      "test": 100,
+      "total": 200
+    },
+    "Russian_Blue": {
+      "label": 27,
+      "train": 80,
+      "val": 20,
+      "test": 100,
+      "total": 200
+    },
+    "saint_bernard": {
+      "label": 28,
+      "train": 80,
+      "val": 20,
+      "test": 100,
+      "total": 200
+    },
+    "samoyed": {
+      "label": 29,
+      "train": 80,
+      "val": 20,
+      "test": 100,
+      "total": 200
+    },
+    "scottish_terrier": {
+      "label": 30,
+      "train": 80,
+      "val": 20,
+      "test": 99,
+      "total": 199
+    },
+    "shiba_inu": {
+      "label": 31,
+      "train": 80,
+      "val": 20,
+      "test": 100,
+      "total": 200
+    },
+    "Siamese": {
+      "label": 32,
+      "train": 79,
+      "val": 20,
+      "test": 100,
+      "total": 199
+    },
+    "Sphynx": {
+      "label": 33,
+      "train": 80,
+      "val": 20,
+      "test": 100,
+      "total": 200
+    },
+    "staffordshire_bull_terrier": {
+      "label": 34,
+      "train": 80,
+      "val": 20,
+      "test": 89,
+      "total": 189
+    },
+    "wheaten_terrier": {
+      "label": 35,
+      "train": 80,
+      "val": 20,
+      "test": 100,
+      "total": 200
+    },
+    "yorkshire_terrier": {
+      "label": 36,
+      "train": 80,
+      "val": 20,
+      "test": 100,
+      "total": 200
+    }
+  }
+}
