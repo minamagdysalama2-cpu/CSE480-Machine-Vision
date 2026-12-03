@@ -20,12 +20,16 @@ WEIGHTS = "IMAGENET1K_V1"
 
 def build_transformer_backbone(
     device: str | torch.device | None = None,
-) -> tuple[torch.nn.Module, object, torch.device]:
+) -> tuple[
+    torch.nn.Module,
+    Callable[[Image.Image], torch.Tensor],
+    torch.device,
+]:
     """Create a frozen ViT-B/16 without its classification head."""
     selected_device = torch.device(
         device or ("cuda" if torch.cuda.is_available() else "cpu")
     )
-    weights = ViT_B_16_Weights.DEFAULT
+    weights = ViT_B_16_Weights.IMAGENET1K_V1
     model = vit_b_16(weights=weights)
     model.heads = torch.nn.Identity()
     model.eval()
@@ -97,6 +101,11 @@ def extract_transformer_features(
     )
     if matrix.ndim != 2 or not np.all(np.isfinite(matrix)):
         raise RuntimeError("Invalid transformer feature matrix")
+    if matrix.shape != (len(image_paths), 768):
+        raise RuntimeError(
+            f"Backbone returned matrix shape {matrix.shape}; expected "
+            f"({len(image_paths)}, 768)"
+        )
 
     cache_path = Path(cache_dir)
     cache_path.mkdir(parents=True, exist_ok=True)
