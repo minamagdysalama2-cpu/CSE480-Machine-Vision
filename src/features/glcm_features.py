@@ -20,7 +20,7 @@ def _quantize_gray(image: np.ndarray, levels: int = 32) -> np.ndarray:
         gray = cv2.cvtColor(rgb_u8, cv2.COLOR_RGB2GRAY).astype(np.float64)
     elif image.ndim == 2:
         gray = image.astype(np.float64)
-        if gray.max() <= 1.0:
+        if np.issubdtype(image.dtype, np.floating) and gray.max() <= 1.0:
             gray *= 255.0
     else:
         raise ValueError(f"Expected HxWx3 or HxW image, got {image.shape}")

@@ -54,25 +54,59 @@ def test_glcm_features(sample_images):
     img1, img2, _ = sample_images
     v1 = extract_glcm_features(img1)
     v2 = extract_glcm_features(img2)
+    dark_u8 = np.ones((64, 64), dtype=np.uint8)
+    v_dark = extract_glcm_features(dark_u8)
 
     assert v1.ndim == 1
     assert v1.shape == (40,)
     assert len(get_glcm_feature_names()) == 40
     assert np.all(np.isfinite(v1))
     assert np.all(np.isfinite(v2))
+    assert np.all(np.isfinite(v_dark))
+    assert np.isclose(v_dark[0], 0.0)
     assert np.allclose(v1, extract_glcm_features(img1))
 
 
-def test_hog_features(sample_images):
-    img1, img2, _ = sample_images
-    comps = extract_hog_components(img1)
-    v1 = extract_hog_features(img1)
-    v2 = extract_hog_features(img2)
+@pytest.mark.parametrize(
+    "res,expected_block_dim,expected_total_dim",
+    [
+        ((128, 128), 1764, 1782),
+        ((96, 96), 900, 918),
+        ((64, 64), 324, 342),
+    ],
+)
+def test_hog_multi_resolution(res, expected_block_dim, expected_total_dim):
+    rng = np.random.default_rng(123)
+    img = rng.uniform(0.0, 1.0, size=(res[0], res[1], 3)).astype(np.float32)
+    comps = extract_hog_components(img)
+    v = extract_hog_features(img)
 
-    assert comps["hog_block"].shape == (1764,)
+    assert comps["hog_block"].shape == (expected_block_dim,)
     assert comps["hog_pooled"].shape == (18,)
-    assert v1.shape == (1782,)
-    assert len(get_hog_feature_names((128, 128))) == 1782
-    assert np.all(np.isfinite(v1))
-    assert np.all(np.isfinite(v2))
-    assert np.allclose(v1, extract_hog_features(img1))
+    assert v.shape == (expected_total_dim,)
+    assert len(get_hog_feature_names(res)) == expected_total_dim
+    assert np.all(np.isfinite(v))
+
+
+def test_batch_ordering_and_determinism(sample_images):
+    batch = list(sample_images)
+    extracted = [
+        np.concatenate([
+            extract_color_features(im),
+            extract_lbp_features(im),
+            extract_glcm_features(im),
+            extract_hog_features(im),
+        ])
+        for im in batch
+    ]
+    mat = np.vstack(extracted)
+    assert mat.shape == (3, 2100)
+    assert np.all(np.isfinite(mat))
+    for i, im in enumerate(batch):
+        single = np.concatenate([
+            extract_color_features(im),
+            extract_lbp_features(im),
+            extract_glcm_features(im),
+            extract_hog_features(im),
+        ])
+        assert np.allclose(mat[i], single)
