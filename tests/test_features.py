@@ -1,6 +1,11 @@
 import numpy as np
 import pytest
+import torch
 
+from src.features.transformer_features import (
+    build_transformer_backbone,
+    extract_image_feature,
+)
 from src.features.color_features import extract_color_features, get_color_feature_names
 from src.features.lbp_features import extract_lbp_features, get_lbp_feature_names
 from src.features.glcm_features import extract_glcm_features, get_glcm_feature_names
@@ -110,3 +115,158 @@ def test_batch_ordering_and_determinism(sample_images):
             extract_hog_features(im),
         ])
         assert np.allclose(mat[i], single)
+
+
+class _FakeKMeans:
+    n_clusters = 3
+
+    def predict(self, descriptors):
+        return np.arange(len(descriptors), dtype=np.int64) % self.n_clusters
+
+
+def test_empty_bovw_histogram(monkeypatch):
+    import src.features.bovw_features as bovw
+
+    monkeypatch.setattr(
+        bovw,
+        "sift_descriptors",
+        lambda image, max_descriptors_per_image=None: np.empty((0, 128), dtype=np.float32),
+    )
+    histogram = bovw.compute_bovw_histogram(
+        np.zeros((8, 8, 3), dtype=np.uint8),
+        _FakeKMeans(),
+    )
+    assert histogram.shape == (3,)
+    assert np.all(histogram == 0)
+
+
+def test_bovw_histogram_is_l1_normalized(monkeypatch):
+    import src.features.bovw_features as bovw
+
+    descriptors = np.zeros((6, 128), dtype=np.float32)
+    monkeypatch.setattr(
+        bovw,
+        "sift_descriptors",
+        lambda image, max_descriptors_per_image=None: descriptors,
+    )
+    histogram = bovw.compute_bovw_histogram(
+        np.zeros((8, 8, 3), dtype=np.uint8),
+        _FakeKMeans(),
+    )
+    assert np.isclose(histogram.sum(), 1.0)
+    assert np.all(histogram >= 0)
+
+
+def test_bovw_features_fit_on_train_and_cache_aligned_splits(tmp_path, monkeypatch):
+    import src.features.bovw_features as bovw
+
+    class FakeVocabulary:
+        n_clusters = 3
+        cluster_centers_ = np.zeros((3, 128), dtype=np.float32)
+
+    train_images = [np.zeros((4, 4, 3), dtype=np.uint8)]
+    fit_inputs = []
+    monkeypatch.setattr(
+        bovw,
+        "fit_bovw_vocabulary",
+        lambda images, vocabulary_size, seed, max_iter=300: (
+            fit_inputs.append(images) or FakeVocabulary(),
+            np.zeros((4, 128), dtype=np.float32),
+        ),
+    )
+    monkeypatch.setattr(
+        bovw,
+        "compute_bovw_histogram",
+        lambda image, model: np.array([0.5, 0.25, 0.25], dtype=np.float32),
+    )
+
+    images = {
+        "TRAIN": train_images,
+        "VAL": [np.ones((4, 4, 3), dtype=np.uint8)],
+        "TEST": [],
+    }
+    image_ids = {"TRAIN": ["train-id"], "VAL": ["val-id"], "TEST": []}
+    labels = {"TRAIN": [0], "VAL": [1], "TEST": []}
+    metadata = bovw.extract_bovw_features(
+        images, image_ids, labels, tmp_path, vocabulary_size=3
+    )
+
+    assert fit_inputs == [train_images]
+    assert np.load(tmp_path / "train_histograms.npy").shape == (1, 3)
+    assert np.load(tmp_path / "val_image_ids.npy").tolist() == ["val-id"]
+    assert np.load(tmp_path / "test_histograms.npy").shape == (0, 3)
+    assert metadata["fitted_on"] == "TRAIN"
+    assert set(metadata["split_timings"]) == {"TRAIN", "VAL", "TEST"}
+
+
+def test_sift_descriptors_and_real_vocabulary():
+    import cv2
+    from src.features.bovw_features import (
+        compute_bovw_histogram,
+        fit_bovw_vocabulary,
+        sift_descriptors,
+    )
+
+    image = np.zeros((192, 192, 3), dtype=np.uint8)
+    for y in range(24, 180, 32):
+        for x in range(24, 180, 32):
+            cv2.circle(image, (x, y), 9, (255, 255, 255), -1)
+    descriptors = sift_descriptors(image, max_descriptors_per_image=20)
+    assert 0 < len(descriptors) <= 20
+    assert descriptors.shape[1] == 128
+
+    vocabulary, train_descriptors = fit_bovw_vocabulary(
+        [image, image.copy()],
+        vocabulary_size=2,
+        seed=42,
+        max_descriptors_per_image=20,
+    )
+    histogram = compute_bovw_histogram(image, vocabulary)
+    assert len(train_descriptors) <= 40
+    assert histogram.shape == (2,)
+    assert np.isclose(histogram.sum(), 1.0)
+
+
+def test_transformer_feature_is_a_finite_vector():
+    vector = extract_image_feature(
+        torch.nn.Identity(),
+        lambda image: torch.ones(768),
+        np.zeros((8, 8, 3), dtype=np.uint8),
+        "cpu",
+    )
+    assert vector.shape == (768,)
+    assert np.all(np.isfinite(vector))
+
+
+def test_transformer_backbone_is_frozen_and_deterministic(monkeypatch):
+    import src.features.transformer_features as transformer
+    from torchvision.models import ViT_B_16_Weights
+
+    class TinyBackbone(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.encoder = torch.nn.Linear(3, 768)
+            self.heads = torch.nn.Linear(768, 1000)
+
+        def forward(self, image):
+            features = self.encoder(image.mean(dim=(2, 3)))
+            return self.heads(features)
+
+    def fake_vit_b_16(weights):
+        assert weights == ViT_B_16_Weights.DEFAULT
+        return TinyBackbone()
+
+    monkeypatch.setattr(transformer, "vit_b_16", fake_vit_b_16)
+    model, transform, device = build_transformer_backbone("cpu")
+
+    image = np.random.default_rng(42).integers(
+        0, 256, size=(240, 240, 3), dtype=np.uint8
+    )
+    first = extract_image_feature(model, transform, image, device)
+    second = extract_image_feature(model, transform, image, device)
+
+    assert model.training is False
+    assert all(not parameter.requires_grad for parameter in model.parameters())
+    assert first.shape == (768,)
+    assert np.all(np.isfinite(first))
+    assert np.array_equal(first, second)

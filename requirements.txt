@@ -17,6 +17,6 @@ nbconvert>=7.16
 # Milestone 1 feature selection (Member 3)
 # mrmr-selection>=0.2.8
 
-# Milestone 2 deep learning & segmentation (install CUDA-matched PyTorch as needed)
-# torch>=2.4
-# torchvision>=0.19
+# PyTorch is required for the frozen Milestone 1 transformer backbone.
+torch>=2.4
+torchvision>=0.19

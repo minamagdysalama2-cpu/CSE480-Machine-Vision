@@ -113,3 +113,56 @@ pytest -v tests/test_data_loader.py tests/test_preprocessing.py
   - `fig_04b_histogram_edge_cases.png`
   - `fig_05_preprocessing_val_accuracy.png`
 - **Notebooks (`notebooks/`):** `01_dataset_exploration.ipynb`, `02_preprocessing_experiments.ipynb` (executed with outputs embedded)
+
+---
+
+## Member 3 — Milestone 1 Handoff (Transformer Features & BoVW)
+
+### Frozen Transformer Configuration
+- **Backbone:** torchvision ViT-B/16 with `ViT_B_16_Weights.DEFAULT` (`IMAGENET1K_V1`).
+- **Input:** 224 × 224 with the ImageNet normalization supplied by the selected weights.
+- **Feature:** The original classification head is removed; the frozen backbone runs in evaluation mode and returns one 768-dimensional vector per image.
+- **Implementation:** `src/features/transformer_features.py` (`build_transformer_backbone`, `extract_image_feature`, `extract_transformer_features`).
+
+### SIFT Bag-of-Visual-Words Configuration
+- **Descriptors:** OpenCV SIFT on RGB images converted to grayscale. At most 200 descriptors per TRAIN image are used to fit the vocabulary.
+- **Vocabulary:** K-means is fitted on TRAIN only (`seed=42`, `n_init=10`, `max_iter=300` by default). Compare sizes `100`, `200`, and `500` using VAL before selecting the final size.
+- **Histograms:** Assign descriptors from TRAIN, VAL, and TEST to the fixed vocabulary and L1-normalize each nonempty histogram. An image without descriptors receives an all-zero histogram.
+- **Implementation:** `src/features/bovw_features.py` (`sift_descriptors`, `fit_bovw_vocabulary`, `compute_bovw_histogram`, `extract_bovw_features`).
+
+### How Teammates Use Member 3's Interface
+Use the shared split manifests and preserve their image order. The transformer extractor takes image paths, image IDs, and labels for one split:
+```python
+from src.data import OxfordPetDataset
+from src.features.transformer_features import extract_transformer_features
+
+split = "train"
+dataset = OxfordPetDataset(split)
+image_paths = [
+    dataset.raw_dir / relpath
+    for relpath in dataset.manifest["image_relpath"]
+]
+metadata = extract_transformer_features(
+    image_paths=image_paths,
+    image_ids=dataset.get_image_ids(),
+    labels=dataset.get_labels(),
+    split=split,
+    cache_dir="features/transformer",
+)
+```
+
+For BoVW, pass the three splits as aligned `TRAIN`, `VAL`, and `TEST` image, ID, and label dictionaries to `extract_bovw_features(...)`. It fits the vocabulary on `TRAIN` and uses that unchanged vocabulary to create all three histogram matrices.
+
+### Reproducibility & Verification Commands
+Run the focused Member 3 tests from the repository root:
+```bash
+python -m pytest tests/test_features.py -k "bovw or transformer or sift" -q
+```
+The current result is **6 passed**. The tests use small synthetic images and a lightweight test backbone; they do not download pretrained weights or process the full dataset.
+
+### Generated Member 3 Outputs
+When the extractors are run, the requested cache directories contain:
+- **Transformer cache:** `<split>_features.npy`, `<split>_labels.npy`, `<split>_image_ids.npy`, and `<split>_metadata.json`.
+- **BoVW cache:** `bovw_vocabulary.npy`, `<split>_histograms.npy`, `<split>_labels.npy`, `<split>_image_ids.npy`, and `bovw_metadata.json`.
+
+Full-dataset feature extraction, VAL comparison of the three vocabulary sizes, and final feature caches have not yet been produced. Never fit the vocabulary on VAL or TEST.
