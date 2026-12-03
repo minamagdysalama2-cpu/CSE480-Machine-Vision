@@ -1,0 +1,16 @@
+split,num_images,descriptor,ms_per_image
+train,2944,color,10.0948
+train,2944,lbp,10.4932
+train,2944,glcm,2.8318
+train,2944,hog,4.982
+train,2944,all_handcrafted,28.4018
+val,736,color,10.2198
+val,736,lbp,10.9525
+val,736,glcm,2.9745
+val,736,hog,5.1343
+val,736,all_handcrafted,29.281
+test,3669,color,10.0809
+test,3669,lbp,10.531
+test,3669,glcm,2.8399
+test,3669,hog,4.9544
+test,3669,all_handcrafted,28.4061
