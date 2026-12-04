@@ -1,11 +1,6 @@
 import numpy as np
 import pytest
-import torch
 
-from src.features.transformer_features import (
-    build_transformer_backbone,
-    extract_image_feature,
-)
 from src.features.color_features import extract_color_features, get_color_feature_names
 from src.features.lbp_features import extract_lbp_features, get_lbp_feature_names
 from src.features.glcm_features import extract_glcm_features, get_glcm_feature_names
@@ -289,6 +284,92 @@ def test_bovw_vocabulary_size_is_selected_by_validation_score(
         )
 
 
+def test_path_based_bovw_selection_and_extraction(tmp_path, monkeypatch):
+    import cv2
+    import src.features.bovw_features as bovw
+    from PIL import Image
+
+    class FakeVocabulary:
+        def __init__(self, size):
+            self.n_clusters = size
+            self.cluster_centers_ = np.zeros((size, 128), dtype=np.float32)
+
+        def predict(self, descriptors):
+            return np.zeros(len(descriptors), dtype=np.int64)
+
+    def save_pattern(name, blank=False):
+        image = np.zeros((128, 128, 3), dtype=np.uint8)
+        if not blank:
+            for y in range(20, 120, 25):
+                for x in range(20, 120, 25):
+                    cv2.circle(image, (x, y), 8, (255, 255, 255), -1)
+        path = tmp_path / f"{name}.png"
+        Image.fromarray(image).save(path)
+        return path
+
+    train_paths = [save_pattern("train-a"), save_pattern("train-b")]
+    val_paths = [save_pattern("val")]
+    test_paths = [save_pattern("test-empty", blank=True)]
+    monkeypatch.setattr(
+        bovw,
+        "_fit_kmeans_vocabulary",
+        lambda descriptors, size, seed, max_iter: FakeVocabulary(size),
+    )
+
+    def scorer(train_x, train_y, val_x, val_y):
+        assert train_x.shape[0] == len(train_y)
+        assert val_x.shape[0] == len(val_y)
+        return 0.9 if val_x.shape[1] == 3 else 0.8
+
+    result = bovw.select_bovw_vocabulary_size_from_paths(
+        train_paths,
+        [0, 1],
+        val_paths,
+        [0],
+        scorer,
+        vocabulary_sizes=(2, 3),
+        results_path=tmp_path / "tables" / "scores.json",
+        results_csv_path=tmp_path / "tables" / "scores.csv",
+    )
+    assert result["selected_vocabulary_size"] == 3
+
+    image_paths = {
+        "TRAIN": train_paths,
+        "VAL": val_paths,
+        "TEST": test_paths,
+    }
+    image_ids = {
+        "TRAIN": ["train-a", "train-b"],
+        "VAL": ["val"],
+        "TEST": ["test-empty"],
+    }
+    labels = {"TRAIN": [0, 1], "VAL": [0], "TEST": [1]}
+    metadata = bovw.extract_bovw_features_from_paths(
+        image_paths,
+        image_ids,
+        labels,
+        tmp_path / "features",
+        vocabulary_size=result["selected_vocabulary_size"],
+    )
+
+    assert metadata["fitted_on"] == "TRAIN"
+    assert np.load(tmp_path / "features" / "val_histograms.npy").shape == (1, 3)
+    assert np.array_equal(
+        np.load(tmp_path / "features" / "test_histograms.npy"),
+        np.zeros((1, 3), dtype=np.float32),
+    )
+    assert np.load(tmp_path / "features" / "train_image_ids.npy").tolist() == [
+        "train-a",
+        "train-b",
+    ]
+    with np.load(tmp_path / "features" / "train_sift_descriptors.npz") as cache:
+        assert cache["descriptor_image_ids"].tolist() == [
+            "train-a"
+        ] * int(cache["descriptors_per_image"][0]) + [
+            "train-b"
+        ] * int(cache["descriptors_per_image"][1])
+
+
 def test_sift_descriptors_and_real_vocabulary():
     import cv2
     from src.features.bovw_features import (
@@ -331,6 +412,9 @@ def test_sift_keypoint_visualization_returns_rgb_image():
 
 
 def test_transformer_feature_is_a_finite_vector():
+    torch = pytest.importorskip("torch")
+    from src.features.transformer_features import extract_image_feature
+
     vector = extract_image_feature(
         torch.nn.Identity(),
         lambda image: torch.ones(768),
@@ -342,8 +426,9 @@ def test_transformer_feature_is_a_finite_vector():
 
 
 def test_transformer_backbone_is_frozen_and_deterministic(monkeypatch):
+    torch = pytest.importorskip("torch")
+    weights_module = pytest.importorskip("torchvision.models")
     import src.features.transformer_features as transformer
-    from torchvision.models import ViT_B_16_Weights
 
     class TinyBackbone(torch.nn.Module):
         def __init__(self):
@@ -356,17 +441,17 @@ def test_transformer_backbone_is_frozen_and_deterministic(monkeypatch):
             return self.heads(features)
 
     def fake_vit_b_16(weights):
-        assert weights == ViT_B_16_Weights.IMAGENET1K_V1
+        assert weights == weights_module.ViT_B_16_Weights.IMAGENET1K_V1
         return TinyBackbone()
 
     monkeypatch.setattr(transformer, "vit_b_16", fake_vit_b_16)
-    model, transform, device = build_transformer_backbone("cpu")
+    model, transform, device = transformer.build_transformer_backbone("cpu")
 
     image = np.random.default_rng(42).integers(
         0, 256, size=(240, 240, 3), dtype=np.uint8
     )
-    first = extract_image_feature(model, transform, image, device)
-    second = extract_image_feature(model, transform, image, device)
+    first = transformer.extract_image_feature(model, transform, image, device)
+    second = transformer.extract_image_feature(model, transform, image, device)
 
     assert model.training is False
     assert all(not parameter.requires_grad for parameter in model.parameters())

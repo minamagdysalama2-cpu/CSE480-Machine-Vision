@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import csv
 import json
 import time
 from pathlib import Path
@@ -10,6 +11,7 @@ from typing import Callable, Sequence
 import cv2
 import numpy as np
 import sklearn
+from PIL import Image
 from sklearn.cluster import KMeans
 
 
@@ -80,6 +82,84 @@ def _stack_nonempty_descriptors(descriptor_sets: Sequence[np.ndarray]) -> np.nda
     if not nonempty:
         raise ValueError("No SIFT descriptors found in TRAIN images")
     return np.vstack(nonempty).astype(np.float32, copy=False)
+
+
+def _read_rgb_image(image_path: str | Path) -> np.ndarray:
+    with Image.open(image_path) as image:
+        return np.asarray(image.convert("RGB"), dtype=np.uint8)
+
+
+def _validate_vocabulary_sizes(vocabulary_sizes: Sequence[int]) -> None:
+    if len(vocabulary_sizes) == 0 or any(
+        not isinstance(size, (int, np.integer))
+        or isinstance(size, (bool, np.bool_))
+        or size < 1
+        for size in vocabulary_sizes
+    ):
+        raise ValueError("vocabulary_sizes must contain positive integers")
+    if len(set(vocabulary_sizes)) != len(vocabulary_sizes):
+        raise ValueError("vocabulary_sizes must not contain duplicates")
+
+
+def _train_descriptors_from_paths(
+    image_paths: Sequence[str | Path],
+    image_ids: Sequence[str] | None = None,
+    max_descriptors_per_image: int = 200,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    if image_ids is not None and len(image_paths) != len(image_ids):
+        raise ValueError("TRAIN image paths and image IDs must have equal lengths")
+    sift = cv2.SIFT_create()
+    descriptor_sets = [
+        sift_descriptors(
+            _read_rgb_image(path),
+            max_descriptors_per_image=max_descriptors_per_image,
+            sift=sift,
+        )
+        for path in image_paths
+    ]
+    descriptors = _stack_nonempty_descriptors(descriptor_sets)
+    if image_ids is None:
+        descriptor_image_ids = np.empty(0, dtype=str)
+    else:
+        descriptor_image_ids = np.concatenate(
+            [
+                np.full(len(item), str(image_id))
+                for item, image_id in zip(descriptor_sets, image_ids)
+                if len(item)
+            ]
+        )
+    descriptor_counts = np.asarray(
+        [len(item) for item in descriptor_sets], dtype=np.int32
+    )
+    return descriptors, descriptor_image_ids, descriptor_counts
+
+
+def _histograms_from_paths(
+    image_paths: Sequence[str | Path],
+    kmeans: KMeans,
+    max_descriptors_per_image: int | None = None,
+) -> np.ndarray:
+    histograms = np.zeros(
+        (len(image_paths), kmeans.n_clusters), dtype=np.float32
+    )
+    sift = cv2.SIFT_create()
+    for row, image_path in enumerate(image_paths):
+        descriptors = sift_descriptors(
+            _read_rgb_image(image_path),
+            max_descriptors_per_image=(
+                max_descriptors_per_image
+                if max_descriptors_per_image is not None
+                else 10**9
+            ),
+            sift=sift,
+        )
+        if len(descriptors):
+            words = kmeans.predict(descriptors)
+            histograms[row] = np.bincount(
+                words, minlength=kmeans.n_clusters
+            ).astype(np.float32)
+            histograms[row] /= histograms[row].sum()
+    return histograms
 
 
 def _fit_kmeans_vocabulary(
@@ -206,15 +286,7 @@ def select_bovw_vocabulary_size(
         raise ValueError("VAL images and labels must have equal lengths")
     if len(train_images) == 0 or len(val_images) == 0:
         raise ValueError("TRAIN and VAL must each contain at least one image")
-    if len(vocabulary_sizes) == 0 or any(
-        not isinstance(size, (int, np.integer))
-        or isinstance(size, (bool, np.bool_))
-        or size < 1
-        for size in vocabulary_sizes
-    ):
-        raise ValueError("vocabulary_sizes must contain positive integers")
-    if len(set(vocabulary_sizes)) != len(vocabulary_sizes):
-        raise ValueError("vocabulary_sizes must not contain duplicates")
+    _validate_vocabulary_sizes(vocabulary_sizes)
 
     train_descriptor_sets = _extract_descriptor_sets(train_images)
     val_descriptor_sets = _extract_descriptor_sets(val_images)
@@ -267,6 +339,183 @@ def select_bovw_vocabulary_size(
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(result, indent=2), encoding="utf-8")
     return result
+
+
+def select_bovw_vocabulary_size_from_paths(
+    train_image_paths: Sequence[str | Path],
+    train_labels: Sequence[int],
+    val_image_paths: Sequence[str | Path],
+    val_labels: Sequence[int],
+    validation_scorer: ValidationScorer,
+    vocabulary_sizes: Sequence[int] = (100, 200, 500),
+    seed: int = 42,
+    max_iter: int = 300,
+    results_path: str | Path | None = None,
+    results_csv_path: str | Path | None = None,
+) -> dict:
+    """Compare vocabularies from image paths without retaining image arrays."""
+    if len(train_image_paths) != len(train_labels):
+        raise ValueError("TRAIN image paths and labels must have equal lengths")
+    if len(val_image_paths) != len(val_labels):
+        raise ValueError("VAL image paths and labels must have equal lengths")
+    if len(train_image_paths) == 0 or len(val_image_paths) == 0:
+        raise ValueError("TRAIN and VAL must each contain at least one image")
+    _validate_vocabulary_sizes(vocabulary_sizes)
+
+    fit_descriptors, _, _ = _train_descriptors_from_paths(
+        train_image_paths, max_descriptors_per_image=200
+    )
+    train_y = np.asarray(train_labels, dtype=np.int64)
+    val_y = np.asarray(val_labels, dtype=np.int64)
+    scores = []
+
+    for vocabulary_size in vocabulary_sizes:
+        kmeans = _fit_kmeans_vocabulary(
+            fit_descriptors, int(vocabulary_size), seed, max_iter
+        )
+        train_histograms = _histograms_from_paths(train_image_paths, kmeans)
+        val_histograms = _histograms_from_paths(val_image_paths, kmeans)
+        score = float(
+            validation_scorer(
+                train_histograms, train_y, val_histograms, val_y
+            )
+        )
+        if not np.isfinite(score):
+            raise RuntimeError(
+                "Validation scorer returned a non-finite score for "
+                f"vocabulary size {vocabulary_size}"
+            )
+        scores.append({"vocabulary_size": int(vocabulary_size), "score": score})
+
+    selected_size = max(
+        scores, key=lambda result: (result["score"], -result["vocabulary_size"])
+    )["vocabulary_size"]
+    result = {
+        "selected_vocabulary_size": selected_size,
+        "selection_metric": "caller-supplied validation score",
+        "fitted_on": "TRAIN",
+        "seed": seed,
+        "kmeans_n_init": 10,
+        "kmeans_max_iter": max_iter,
+        "validation_scores": scores,
+    }
+    if results_path is not None:
+        path = Path(results_path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(result, indent=2), encoding="utf-8")
+    if results_csv_path is not None:
+        path = Path(results_csv_path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("w", newline="", encoding="utf-8") as handle:
+            writer = csv.DictWriter(
+                handle, fieldnames=("vocabulary_size", "score", "selected")
+            )
+            writer.writeheader()
+            for entry in scores:
+                writer.writerow(
+                    {
+                        **entry,
+                        "selected": entry["vocabulary_size"] == selected_size,
+                    }
+                )
+    return result
+
+
+def extract_bovw_features_from_paths(
+    image_paths_by_split: dict[str, Sequence[str | Path]],
+    image_ids_by_split: dict[str, Sequence[str]],
+    labels_by_split: dict[str, Sequence[int]],
+    output_dir: str | Path,
+    vocabulary_size: int,
+    seed: int = 42,
+    max_iter: int = 300,
+) -> dict:
+    """Fit on TRAIN and extract aligned BoVW caches by streaming image paths."""
+    required_splits = {"TRAIN", "VAL", "TEST"}
+    if set(image_paths_by_split) != required_splits:
+        raise ValueError("image_paths_by_split must contain exactly TRAIN, VAL and TEST")
+    if set(image_ids_by_split) != required_splits or set(labels_by_split) != required_splits:
+        raise ValueError("Image IDs and labels must be provided for all three splits")
+    for split in required_splits:
+        count = len(image_paths_by_split[split])
+        if (
+            len(image_ids_by_split[split]) != count
+            or len(labels_by_split[split]) != count
+        ):
+            raise ValueError(f"{split} image paths, IDs and labels must align")
+
+    started = time.perf_counter()
+    train_descriptors, train_descriptor_image_ids, descriptors_per_image = (
+        _train_descriptors_from_paths(
+            image_paths_by_split["TRAIN"],
+            image_ids_by_split["TRAIN"],
+            max_descriptors_per_image=200,
+        )
+    )
+    kmeans = _fit_kmeans_vocabulary(
+        train_descriptors, vocabulary_size, seed, max_iter
+    )
+    cache_dir = Path(output_dir)
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    np.save(cache_dir / "bovw_vocabulary.npy", kmeans.cluster_centers_)
+    np.savez_compressed(
+        cache_dir / "train_sift_descriptors.npz",
+        descriptors=train_descriptors,
+        descriptor_image_ids=train_descriptor_image_ids,
+        image_ids=np.asarray(image_ids_by_split["TRAIN"]),
+        descriptors_per_image=descriptors_per_image,
+        split=np.asarray("TRAIN"),
+    )
+
+    split_timings: dict[str, dict[str, float]] = {}
+    for split, image_paths in image_paths_by_split.items():
+        split_started = time.perf_counter()
+        matrix = _histograms_from_paths(image_paths, kmeans)
+        split_key = split.lower()
+        np.save(cache_dir / f"{split_key}_histograms.npy", matrix)
+        np.save(
+            cache_dir / f"{split_key}_image_ids.npy",
+            np.asarray(image_ids_by_split[split]),
+        )
+        np.save(
+            cache_dir / f"{split_key}_labels.npy",
+            np.asarray(labels_by_split[split], dtype=np.int64),
+        )
+        row_sums = matrix.sum(axis=1)
+        nonempty_rows = row_sums > 0
+        if np.any(matrix < 0) or not np.allclose(row_sums[nonempty_rows], 1.0):
+            raise RuntimeError(f"{split} BoVW histograms are not L1-normalized")
+        split_elapsed = time.perf_counter() - split_started
+        split_timings[split] = {
+            "elapsed_seconds": split_elapsed,
+            "seconds_per_image": split_elapsed / max(len(image_paths), 1),
+        }
+
+    elapsed = time.perf_counter() - started
+    metadata = {
+        "vocabulary_size": vocabulary_size,
+        "seed": seed,
+        "kmeans_n_init": 10,
+        "kmeans_max_iter": max_iter,
+        "scikit_learn_version": sklearn.__version__,
+        "opencv_version": cv2.__version__,
+        "sift_input_size": list(SIFT_IMAGE_SIZE),
+        "max_descriptors_per_image": 200,
+        "descriptor_dimension": 128,
+        "empty_descriptor_rule": "Return an all-zero histogram",
+        "fitted_on": "TRAIN",
+        "normalization": "L1",
+        "descriptor_cache": "train_sift_descriptors.npz",
+        "descriptor_provenance_split": "TRAIN",
+        "elapsed_seconds": elapsed,
+        "seconds_per_image": elapsed
+        / max(sum(len(paths) for paths in image_paths_by_split.values()), 1),
+        "split_timings": split_timings,
+        "train_descriptor_count": int(len(train_descriptors)),
+    }
+    with (cache_dir / "bovw_metadata.json").open("w", encoding="utf-8") as handle:
+        json.dump(metadata, handle, indent=2)
+    return metadata
 
 
 def visualize_sift_keypoints(image: np.ndarray) -> np.ndarray:

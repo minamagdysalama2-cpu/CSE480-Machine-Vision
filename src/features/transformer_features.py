@@ -79,9 +79,9 @@ def extract_transformer_features(
     if batch_size < 1:
         raise ValueError("batch_size must be positive")
 
+    started = time.perf_counter()
     model, transform, selected_device = build_transformer_backbone(device)
     vectors: list[np.ndarray] = []
-    started = time.perf_counter()
 
     for start in range(0, len(image_paths), batch_size):
         tensors = []
