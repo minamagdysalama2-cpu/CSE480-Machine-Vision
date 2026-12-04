@@ -315,6 +315,21 @@ def test_path_based_bovw_selection_and_extraction(tmp_path, monkeypatch):
         "_fit_kmeans_vocabulary",
         lambda descriptors, size, seed, max_iter: FakeVocabulary(size),
     )
+    full_descriptor_calls = []
+    original_sift_descriptors = bovw.sift_descriptors
+
+    def count_full_descriptor_extraction(
+        image, max_descriptors_per_image=200, sift=None
+    ):
+        if max_descriptors_per_image == 10**9:
+            full_descriptor_calls.append(image)
+        return original_sift_descriptors(
+            image, max_descriptors_per_image, sift=sift
+        )
+
+    monkeypatch.setattr(
+        bovw, "sift_descriptors", count_full_descriptor_extraction
+    )
 
     def scorer(train_x, train_y, val_x, val_y):
         assert train_x.shape[0] == len(train_y)
@@ -332,6 +347,7 @@ def test_path_based_bovw_selection_and_extraction(tmp_path, monkeypatch):
         results_csv_path=tmp_path / "tables" / "scores.csv",
     )
     assert result["selected_vocabulary_size"] == 3
+    assert len(full_descriptor_calls) == len(train_paths) + len(val_paths)
 
     image_paths = {
         "TRAIN": train_paths,
@@ -368,6 +384,51 @@ def test_path_based_bovw_selection_and_extraction(tmp_path, monkeypatch):
         ] * int(cache["descriptors_per_image"][0]) + [
             "train-b"
         ] * int(cache["descriptors_per_image"][1])
+
+
+def test_transformer_extraction_reuses_backbone(tmp_path, monkeypatch):
+    torch = pytest.importorskip("torch")
+    pytest.importorskip("torchvision")
+    from PIL import Image
+    import src.features.transformer_features as transformer
+
+    class TinyBackbone(torch.nn.Module):
+        def forward(self, batch):
+            means = batch.mean(dim=(1, 2, 3), keepdim=True)
+            return means.reshape(len(batch), 1).expand(-1, 768)
+
+    def transform(image):
+        value = image.getpixel((0, 0))[0] / 255.0
+        return torch.full((3, 224, 224), value)
+
+    backbone = (TinyBackbone(), transform, torch.device("cpu"))
+    monkeypatch.setattr(
+        transformer,
+        "build_transformer_backbone",
+        lambda device=None: pytest.fail("prebuilt backbone should be reused"),
+    )
+
+    image_path = tmp_path / "sample.png"
+    Image.new("RGB", (8, 8), color=(128, 64, 32)).save(image_path)
+    for split in ("train", "val"):
+        metadata = transformer.extract_transformer_features(
+            image_paths=[image_path],
+            image_ids=[f"{split}-id"],
+            labels=[0],
+            split=split,
+            cache_dir=tmp_path / "cache",
+            batch_size=1,
+            backbone=backbone,
+        )
+        features = np.load(tmp_path / "cache" / f"{split}_features.npy")
+        ids = np.load(
+            tmp_path / "cache" / f"{split}_image_ids.npy",
+            allow_pickle=False,
+        )
+        assert features.shape == (1, 768)
+        assert np.all(np.isfinite(features))
+        assert ids.tolist() == [f"{split}-id"]
+        assert metadata["backbone_reused"] is True
 
 
 def test_sift_descriptors_and_real_vocabulary():

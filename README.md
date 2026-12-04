@@ -122,11 +122,13 @@ pytest -v tests/test_data_loader.py tests/test_preprocessing.py
 - **Backbone:** torchvision ViT-B/16 with the pinned `ViT_B_16_Weights.IMAGENET1K_V1` weights.
 - **Input:** 224 × 224 with the ImageNet normalization supplied by the selected weights.
 - **Feature:** The original classification head is removed; the frozen backbone runs in evaluation mode and returns one 768-dimensional vector per image.
+- **Efficiency:** Reuse one initialized backbone across splits and process images in batches; feature matrices are preallocated to avoid retaining and concatenating duplicate batches.
 - **Implementation:** `src/features/transformer_features.py` (`build_transformer_backbone`, `extract_image_feature`, `extract_transformer_features`).
 
 ### SIFT Bag-of-Visual-Words Configuration
 - **Descriptors:** RGB images are resized to 224 × 224, converted to grayscale, and processed with OpenCV SIFT. At most 200 descriptors per TRAIN image are used to fit the vocabulary; all descriptors are used to create each split's histograms.
 - **Vocabulary:** K-means is fitted on TRAIN only (`seed=42`, `n_init=10`, `max_iter=300` by default). `select_bovw_vocabulary_size_from_paths(...)` compares sizes `100`, `200`, and `500` using a caller-supplied TRAIN/VAL classifier scorer without loading all images into memory; it can save the scores as JSON and CSV.
+- **Efficiency:** Candidate scoring makes one full-descriptor pass over TRAIN and VAL, reusing each image's descriptors across all vocabulary sizes instead of rescanning the splits for every candidate.
 - **Histograms:** Assign descriptors from TRAIN, VAL, and TEST to the fixed vocabulary and L1-normalize each nonempty histogram. An image without descriptors receives an all-zero histogram.
 - **Visualization:** `visualize_sift_keypoints(...)` returns an RGB 224 × 224 image with detected keypoints.
 - **Implementation:** `src/features/bovw_features.py` (`sift_descriptors`, `fit_bovw_vocabulary`, `select_bovw_vocabulary_size_from_paths`, `compute_bovw_histogram`, `extract_bovw_features_from_paths`).

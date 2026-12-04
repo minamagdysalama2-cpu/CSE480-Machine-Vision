@@ -72,33 +72,49 @@ def extract_transformer_features(
     cache_dir: str | Path,
     device: str | torch.device | None = None,
     batch_size: int = 32,
+    backbone: tuple[
+        torch.nn.Module,
+        Callable[[Image.Image], torch.Tensor],
+        torch.device,
+    ]
+    | None = None,
 ) -> dict:
     """Extract and cache aligned transformer features for a split."""
     if not (len(image_paths) == len(image_ids) == len(labels)):
         raise ValueError("image_paths, image_ids and labels must have equal lengths")
     if batch_size < 1:
         raise ValueError("batch_size must be positive")
+    if backbone is not None and device is not None:
+        raise ValueError("device cannot be provided with a prebuilt backbone")
 
     started = time.perf_counter()
-    model, transform, selected_device = build_transformer_backbone(device)
-    vectors: list[np.ndarray] = []
+    model, transform, selected_device = (
+        backbone if backbone is not None else build_transformer_backbone(device)
+    )
+    matrix = np.empty((len(image_paths), 768), dtype=np.float32)
 
     for start in range(0, len(image_paths), batch_size):
+        end = min(start + batch_size, len(image_paths))
         tensors = []
-        for path in image_paths[start : start + batch_size]:
+        for path in image_paths[start:end]:
             with Image.open(path) as image:
                 tensors.append(transform(image.convert("RGB")))
         batch = torch.stack(tensors).to(selected_device)
         with torch.inference_mode():
             output = model(batch)
-        vectors.append(output.detach().cpu().numpy().astype(np.float32))
+        if output.shape != (end - start, 768):
+            raise RuntimeError(
+                f"Backbone returned shape {tuple(output.shape)}; expected "
+                f"({end - start}, 768)"
+            )
+        batch_features = output.detach().cpu().numpy().astype(
+            np.float32, copy=False
+        )
+        if not np.all(np.isfinite(batch_features)):
+            raise RuntimeError("Backbone returned NaN or infinite feature values")
+        matrix[start:end] = batch_features
 
     elapsed = time.perf_counter() - started
-    matrix = (
-        np.concatenate(vectors, axis=0)
-        if vectors
-        else np.empty((0, 768), dtype=np.float32)
-    )
     if matrix.ndim != 2 or not np.all(np.isfinite(matrix)):
         raise RuntimeError("Invalid transformer feature matrix")
     if matrix.shape != (len(image_paths), 768):
@@ -127,6 +143,7 @@ def extract_transformer_features(
         "gradients_disabled": True,
         "split": split,
         "batch_size": batch_size,
+        "backbone_reused": backbone is not None,
         "elapsed_seconds": elapsed,
         "seconds_per_image": elapsed / max(len(image_paths), 1),
         "image_ids": list(image_ids),

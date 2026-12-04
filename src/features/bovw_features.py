@@ -139,9 +139,7 @@ def _histograms_from_paths(
     kmeans: KMeans,
     max_descriptors_per_image: int | None = None,
 ) -> np.ndarray:
-    histograms = np.zeros(
-        (len(image_paths), kmeans.n_clusters), dtype=np.float32
-    )
+    histograms = np.zeros((len(image_paths), kmeans.n_clusters), dtype=np.float32)
     sift = cv2.SIFT_create()
     for row, image_path in enumerate(image_paths):
         descriptors = sift_descriptors(
@@ -153,12 +151,29 @@ def _histograms_from_paths(
             ),
             sift=sift,
         )
-        if len(descriptors):
-            words = kmeans.predict(descriptors)
-            histograms[row] = np.bincount(
-                words, minlength=kmeans.n_clusters
-            ).astype(np.float32)
-            histograms[row] /= histograms[row].sum()
+        histograms[row] = _histogram_from_descriptors(descriptors, kmeans)
+    return histograms
+
+
+def _histograms_from_paths_for_vocabularies(
+    image_paths: Sequence[str | Path],
+    vocabularies: dict[int, KMeans],
+) -> dict[int, np.ndarray]:
+    histograms = {
+        size: np.zeros((len(image_paths), model.n_clusters), dtype=np.float32)
+        for size, model in vocabularies.items()
+    }
+    sift = cv2.SIFT_create()
+    for row, image_path in enumerate(image_paths):
+        descriptors = sift_descriptors(
+            _read_rgb_image(image_path),
+            max_descriptors_per_image=10**9,
+            sift=sift,
+        )
+        for size, model in vocabularies.items():
+            histograms[size][row] = _histogram_from_descriptors(
+                descriptors, model
+            )
     return histograms
 
 
@@ -243,10 +258,19 @@ def compute_bovw_histogram(
         image,
         max_descriptors_per_image if max_descriptors_per_image is not None else 10**9,
     )
+    return _histogram_from_descriptors(descriptors, kmeans)
+
+
+def _histogram_from_descriptors(
+    descriptors: np.ndarray,
+    kmeans: KMeans,
+) -> np.ndarray:
     histogram = np.zeros(kmeans.n_clusters, dtype=np.float32)
     if len(descriptors):
         words = kmeans.predict(descriptors)
-        np.add.at(histogram, words, 1.0)
+        histogram = np.bincount(
+            words, minlength=kmeans.n_clusters
+        ).astype(np.float32)
         histogram /= histogram.sum()
     return histogram
 
@@ -259,12 +283,7 @@ def _histograms_from_descriptor_sets(
         (len(descriptor_sets), kmeans.n_clusters), dtype=np.float32
     )
     for row, descriptors in enumerate(descriptor_sets):
-        if len(descriptors):
-            words = kmeans.predict(descriptors)
-            histograms[row] = np.bincount(
-                words, minlength=kmeans.n_clusters
-            ).astype(np.float32)
-            histograms[row] /= histograms[row].sum()
+        histograms[row] = _histogram_from_descriptors(descriptors, kmeans)
     return histograms
 
 
@@ -367,17 +386,28 @@ def select_bovw_vocabulary_size_from_paths(
     )
     train_y = np.asarray(train_labels, dtype=np.int64)
     val_y = np.asarray(val_labels, dtype=np.int64)
+    vocabularies = {
+        int(vocabulary_size): _fit_kmeans_vocabulary(
+            fit_descriptors, int(vocabulary_size), seed, max_iter
+        )
+        for vocabulary_size in vocabulary_sizes
+    }
+    train_histograms_by_size = _histograms_from_paths_for_vocabularies(
+        train_image_paths, vocabularies
+    )
+    val_histograms_by_size = _histograms_from_paths_for_vocabularies(
+        val_image_paths, vocabularies
+    )
     scores = []
 
     for vocabulary_size in vocabulary_sizes:
-        kmeans = _fit_kmeans_vocabulary(
-            fit_descriptors, int(vocabulary_size), seed, max_iter
-        )
-        train_histograms = _histograms_from_paths(train_image_paths, kmeans)
-        val_histograms = _histograms_from_paths(val_image_paths, kmeans)
+        vocabulary_size = int(vocabulary_size)
         score = float(
             validation_scorer(
-                train_histograms, train_y, val_histograms, val_y
+                train_histograms_by_size[vocabulary_size],
+                train_y,
+                val_histograms_by_size[vocabulary_size],
+                val_y,
             )
         )
         if not np.isfinite(score):
