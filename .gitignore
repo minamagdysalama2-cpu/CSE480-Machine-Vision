@@ -4,6 +4,7 @@ __pycache__/
 .ipynb_checkpoints/
 .vscode/
 data/raw/
+features/bovw/train_sift_descriptors.npz
 *.log
 .DS_Store
 Thumbs.db
