@@ -12,7 +12,7 @@ import cv2
 import numpy as np
 import sklearn
 from PIL import Image
-from sklearn.cluster import KMeans
+from sklearn.cluster import KMeans, MiniBatchKMeans
 
 
 ValidationScorer = Callable[[np.ndarray, np.ndarray, np.ndarray, np.ndarray], float]
@@ -182,19 +182,28 @@ def _fit_kmeans_vocabulary(
     vocabulary_size: int,
     seed: int,
     max_iter: int,
-) -> KMeans:
+) -> KMeans | MiniBatchKMeans:
     if vocabulary_size < 1:
         raise ValueError("vocabulary_size must be positive")
     if len(descriptors) < vocabulary_size:
         raise ValueError(
             f"Need at least {vocabulary_size} TRAIN descriptors, found {len(descriptors)}"
         )
-    kmeans = KMeans(
-        n_clusters=vocabulary_size,
-        random_state=seed,
-        n_init=10,
-        max_iter=max_iter,
-    )
+    if len(descriptors) > 10_000:
+        kmeans: KMeans | MiniBatchKMeans = MiniBatchKMeans(
+            n_clusters=vocabulary_size,
+            random_state=seed,
+            batch_size=4096,
+            n_init=10,
+            max_iter=max_iter,
+        )
+    else:
+        kmeans = KMeans(
+            n_clusters=vocabulary_size,
+            random_state=seed,
+            n_init=10,
+            max_iter=max_iter,
+        )
     kmeans.fit(descriptors)
     return kmeans
 
@@ -525,6 +534,7 @@ def extract_bovw_features_from_paths(
     metadata = {
         "vocabulary_size": vocabulary_size,
         "seed": seed,
+        "kmeans_algorithm": type(kmeans).__name__,
         "kmeans_n_init": 10,
         "kmeans_max_iter": max_iter,
         "scikit_learn_version": sklearn.__version__,
@@ -656,6 +666,7 @@ def extract_bovw_features(
     metadata = {
         "vocabulary_size": vocabulary_size,
         "seed": seed,
+        "kmeans_algorithm": type(kmeans).__name__,
         "kmeans_n_init": 10,
         "kmeans_max_iter": max_iter,
         "scikit_learn_version": sklearn.__version__,

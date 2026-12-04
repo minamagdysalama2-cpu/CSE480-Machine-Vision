@@ -1,0 +1,4 @@
+vocabulary_size,score,selected
+100,0.09646739130434782,True
+200,0.07608695652173914,False
+500,0.0625,False

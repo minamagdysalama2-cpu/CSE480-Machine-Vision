@@ -1,0 +1,22 @@
+{
+  "selected_vocabulary_size": 100,
+  "selection_metric": "caller-supplied validation score",
+  "fitted_on": "TRAIN",
+  "seed": 42,
+  "kmeans_n_init": 10,
+  "kmeans_max_iter": 300,
+  "validation_scores": [
+    {
+      "vocabulary_size": 100,
+      "score": 0.09646739130434782
+    },
+    {
+      "vocabulary_size": 200,
+      "score": 0.07608695652173914
+    },
+    {
+      "vocabulary_size": 500,
+      "score": 0.0625
+    }
+  ]
+}
