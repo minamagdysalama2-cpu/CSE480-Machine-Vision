@@ -5,6 +5,10 @@ __pycache__/
 .vscode/
 data/raw/
 features/bovw/train_sift_descriptors.npz
+models/**/*.pt
+models/**/*.pth
+models/**/*.ckpt
+models/**/*.npz
 *.log
 .DS_Store
 Thumbs.db
