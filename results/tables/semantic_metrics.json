@@ -1,0 +1,139 @@
+{
+  "created_utc": "2026-12-12T10:17:00.724812+00:00",
+  "member": "Member 1 \u2014 Semantic Segmentation",
+  "milestone": "Milestone 2",
+  "hardware": {
+    "device": "cuda",
+    "gpu_name": "NVIDIA GeForce RTX 3060 Laptop GPU",
+    "torch_version": "2.14.1+cu126",
+    "python_version": "3.13.5"
+  },
+  "overfit_sanity_check": {
+    "num_samples": 8,
+    "image_ids": [
+      "Abyssinian_100",
+      "Abyssinian_103",
+      "Abyssinian_104",
+      "Abyssinian_105",
+      "Abyssinian_106",
+      "Abyssinian_107",
+      "Abyssinian_108",
+      "Abyssinian_109"
+    ],
+    "steps": 45,
+    "initial_loss": 1.32706,
+    "final_loss": 0.32255,
+    "final_mean_iou": 0.9251,
+    "final_pixel_accuracy": 0.9764,
+    "elapsed_seconds": 8.48,
+    "passed": true
+  },
+  "selected_trial": {
+    "trial_id": "S3",
+    "trial_label": "Full Fine-Tune (lr=1e-4)",
+    "lr": 0.0001,
+    "weight_decay": 0.0001,
+    "batch_size": 16,
+    "max_epochs": 15,
+    "patience": 4,
+    "freeze_encoder_stages": 0,
+    "pretrained": true,
+    "seed": 42
+  },
+  "model_summary": {
+    "architecture": "ResNet34UNet",
+    "encoder": "torchvision.models.resnet34",
+    "pretrained_weights": "ResNet34_Weights.IMAGENET1K_V1",
+    "decoder": "Custom 4-stage U-Net bilinear upsampling decoder + skip connections (strides 16,8,4,2) + 3x3 refine",
+    "head": "Conv2d(32, 3, kernel_size=1)",
+    "input_shape": [
+      3,
+      256,
+      256
+    ],
+    "output_shape": [
+      3,
+      256,
+      256
+    ],
+    "num_classes": 3,
+    "class_names": [
+      "pet",
+      "background",
+      "border"
+    ],
+    "freeze_encoder_stages": 0,
+    "frozen_layers": [],
+    "fine_tuned_encoder_layers": [
+      "enc_stem",
+      "enc_layer1",
+      "enc_layer2",
+      "enc_layer3",
+      "enc_layer4"
+    ],
+    "new_trainable_layers": [
+      "dec4",
+      "dec3",
+      "dec2",
+      "dec1",
+      "final_refine",
+      "seg_head"
+    ],
+    "total_params": 24512483,
+    "trainable_params": 24512483,
+    "frozen_params": 0,
+    "estimated_fp32_size_mb": 93.58
+  },
+  "checkpoint": {
+    "path": "models/semantic/best_resnet34_unet.pt",
+    "size_mb": 93.67,
+    "sha256": "85288d4c7f7827c64f49625d6a039a3b7a06097d7b793403d65db65a8629d262"
+  },
+  "val_metrics": {
+    "mean_iou": 0.816096,
+    "iou_pet": 0.899982,
+    "iou_background": 0.950099,
+    "iou_border": 0.598207,
+    "pixel_accuracy": 0.941523,
+    "training_time_sec": 1443.73,
+    "inference_ms_per_image": 18.9471
+  },
+  "test_metrics": {
+    "num_images": 3669,
+    "loss": 0.188648,
+    "mean_iou": 0.817511,
+    "iou_pet": 0.892156,
+    "iou_background": 0.942947,
+    "iou_border": 0.61743,
+    "pixel_accuracy": 0.938005,
+    "inference_ms_per_image": 22.8298,
+    "confusion_matrix": [
+      [
+        68742797,
+        470776,
+        2847088
+      ],
+      [
+        1119081,
+        135310044,
+        2431304
+      ],
+      [
+        3872696,
+        4165755,
+        21492043
+      ]
+    ]
+  },
+  "member5_handoff": {
+    "test_per_image_metrics_csv": "results/tables/semantic_test_per_image_metrics.csv",
+    "selected_comparison_test_ids_json": "results/tables/semantic_selected_test_ids.json",
+    "compressed_test_masks_npz": "models/semantic/test_pred_masks.npz",
+    "inference_api": "src.segmentation.semantic.predict.load_semantic_checkpoint / predict_image / evaluate_split",
+    "mask_class_mapping": {
+      "0": "pet",
+      "1": "background",
+      "2": "border"
+    }
+  }
+}

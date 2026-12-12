@@ -1,0 +1,5 @@
+trial_id,trial_label,model,split,lr,weight_decay,batch_size,freeze_encoder_stages,trainable_params,total_params,epochs_run,best_epoch,mean_iou,iou_pet,iou_background,iou_border,pixel_accuracy,training_time_sec,inference_ms_per_image,is_selected
+S1,Frozen Encoder (lr=1e-3),ResNet34UNet,VAL,0.001,0.0001,16,5,3227811,24512483,12,12,0.804557,0.889655,0.944185,0.579829,0.936604,797.82,13.8381,False
+S2,Full Fine-Tune (lr=3e-4),ResNet34UNet,VAL,0.0003,0.0001,16,0,24512483,24512483,15,12,0.812484,0.894372,0.948891,0.594188,0.939752,1073.89,17.3042,False
+S3,Full Fine-Tune (lr=1e-4),ResNet34UNet,VAL,0.0001,0.0001,16,0,24512483,24512483,15,13,0.816096,0.899982,0.950099,0.598207,0.941523,1443.73,18.9471,True
+S3_TEST,Full Fine-Tune (lr=1e-4) (Final TEST),ResNet34UNet,TEST,0.0001,0.0001,16,0,24512483,24512483,15,13,0.817511,0.892156,0.942947,0.61743,0.938005,1443.73,22.8298,True

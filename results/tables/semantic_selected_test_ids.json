@@ -1,0 +1,62 @@
+[
+  {
+    "test_index": 3263,
+    "image_id": "Siamese_84",
+    "breed_name": "Siamese",
+    "species": "cat",
+    "category": "cat-typical",
+    "semantic_iou_pet": 0.948366,
+    "semantic_mean_iou": 0.874146,
+    "semantic_pixel_accuracy": 0.959564
+  },
+  {
+    "test_index": 599,
+    "image_id": "Birman_192",
+    "breed_name": "Birman",
+    "species": "cat",
+    "category": "cat-typical",
+    "semantic_iou_pet": 0.924512,
+    "semantic_mean_iou": 0.873906,
+    "semantic_pixel_accuracy": 0.978012
+  },
+  {
+    "test_index": 2130,
+    "image_id": "miniature_pinscher_54",
+    "breed_name": "miniature_pinscher",
+    "species": "dog",
+    "category": "dog-typical",
+    "semantic_iou_pet": 0.867368,
+    "semantic_mean_iou": 0.85816,
+    "semantic_pixel_accuracy": 0.95137
+  },
+  {
+    "test_index": 1542,
+    "image_id": "great_pyrenees_64",
+    "breed_name": "great_pyrenees",
+    "species": "dog",
+    "category": "dog-typical",
+    "semantic_iou_pet": 0.882748,
+    "semantic_mean_iou": 0.858093,
+    "semantic_pixel_accuracy": 0.975616
+  },
+  {
+    "test_index": 401,
+    "image_id": "beagle_198",
+    "breed_name": "beagle",
+    "species": "dog",
+    "category": "difficult-boundary",
+    "semantic_iou_pet": 0.721323,
+    "semantic_mean_iou": 0.588285,
+    "semantic_pixel_accuracy": 0.823471
+  },
+  {
+    "test_index": 975,
+    "image_id": "British_Shorthair_91",
+    "breed_name": "British_Shorthair",
+    "species": "cat",
+    "category": "difficult-boundary",
+    "semantic_iou_pet": 0.632828,
+    "semantic_mean_iou": 0.551083,
+    "semantic_pixel_accuracy": 0.798416
+  }
+]

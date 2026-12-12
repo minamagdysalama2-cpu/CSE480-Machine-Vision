@@ -171,3 +171,43 @@ When the extractors are run, the requested cache directories contain:
 - **Member 3 experiment outputs:** `results/tables/member3_bovw_vocabulary_selection.csv`, `results/tables/member3_bovw_vocabulary_selection.json`, `results/tables/member3_extraction_timing.csv`, and `results/figures/fig_08_sift_keypoints.png`. The large `features/bovw/train_sift_descriptors.npz` file is excluded from Git.
 
 Never fit the vocabulary on VAL or TEST. Run the separate Member 3 notebook section after the raw Oxford-IIIT Pet images and pretrained weights are available; it validates split counts and cached IDs/shapes before saving outputs.
+
+---
+
+## Member 1 — Milestone 2 Handoff (Semantic Segmentation)
+
+### Model Architecture & Protocol (`src/segmentation/semantic/`)
+- **Architecture:** `ResNet34UNet` (`src/segmentation/semantic/model.py`) — ImageNet-pretrained `torchvision.models.resnet34` (`ResNet34_Weights.IMAGENET1K_V1`) encoder + custom 4-stage U-Net bilinear upsampling decoder with skip connections at strides 16, 8, 4, 2 and a `1×1` conv segmentation head.
+- **Input / Output:** `[B, 3, 256, 256]` RGB ImageNet-normalized tensors → `[B, 3, 256, 256]` pixel logits for `{0: pet, 1: background, 2: border}`. Trimap masks are resized strictly with nearest-neighbour (`cv2.INTER_NEAREST`).
+- **Parameters:** `24,512,483` total (`24.51M`, ~`93.58 MB` FP32; `3.23M` trainable in frozen-encoder mode, `24.51M` in full fine-tuning).
+- **Training & Selection:** Pixel-wise Cross-Entropy (`AdamW` + `CosineAnnealingLR`, AMP FP16, paired horizontal flip + mild crop augmentation on `TRAIN` only). Verified with an 8-image overfit sanity check (`loss 1.3271 → 0.3226`, `92.51%` mIoU), followed by 3 controlled `VAL` trials (`seed=42`, early stopping `patience=4`).
+
+### Table 2.2 — Semantic Segmentation Results (`results/tables/table_2_2_semantic_segmentation.csv`)
+
+| Trial | Setting | Split | Best Epoch | Mean IoU | Pet IoU | Background IoU | Border IoU | Pixel Acc | Train Time | Inference |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| S1 | Frozen Encoder (`lr=1e-3`) | VAL | 12/12 | 80.46% | 88.97% | 94.42% | 57.98% | 93.66% | 797.8s | 13.84 ms/img |
+| S2 | Full Fine-Tune (`lr=3e-4`) | VAL | 12/15 | 81.25% | 89.44% | 94.89% | 59.42% | 93.98% | 1073.9s | 17.30 ms/img |
+| **S3** | **Full Fine-Tune (`lr=1e-4`) (Selected)** | **VAL** | **13/15** | **81.61%** | **90.00%** | **95.01%** | **59.82%** | **94.15%** | **1443.7s** | **18.95 ms/img** |
+| **S3_TEST** | **Selected Model (Single TEST Eval)** | **TEST** | **13/15** | **81.75%** | **89.22%** | **94.29%** | **61.74%** | **93.80%** | **—** | **22.83 ms/img** |
+
+### Member 5 Handoff (Semantic-vs-Instance TEST Comparison)
+- **Per-image TEST Pet IoU (all 3,669 images in exact `data/splits/test.csv` order):** `results/tables/semantic_test_per_image_metrics.csv`
+- **Curated comparison TEST image IDs (shown in `fig_m2_semantic_predictions_vs_gt.png`):** `results/tables/semantic_selected_test_ids.json` (`Siamese_84`, `Birman_192`, `miniature_pinscher_54`, `great_pyrenees_64`, `beagle_198`, `British_Shorthair_91`)
+- **Checkpoint & compressed TEST masks (local, git-ignored):** `models/semantic/best_resnet34_unet.pt` (`sha256: 85288d4c7f78...`) and `models/semantic/test_pred_masks.npz`
+- **Reproducible inference API:**
+```python
+from src.segmentation.semantic.predict import load_semantic_checkpoint, predict_image
+
+model, meta, device = load_semantic_checkpoint("models/semantic/best_resnet34_unet.pt")
+pred_mask = predict_image(model, rgb_image, device=device)  # (256, 256) uint8 in {0, 1, 2}
+```
+- **Commands:**
+```bash
+python -m src.segmentation.semantic.train
+pytest -v tests/test_semantic_segmentation.py
+```
+- **Generated Outputs:**
+  - Tables (`results/tables/`): `table_2_2_semantic_segmentation.csv`, `semantic_training_history.csv`, `semantic_metrics.json`, `semantic_test_per_image_metrics.csv`, `semantic_selected_test_ids.json`
+  - Figures (`results/figures/`): `fig_m2_semantic_architecture.png`, `fig_m2_semantic_training_curves.png`, `fig_m2_semantic_predictions_vs_gt.png`, `fig_m2_semantic_confusion_matrix.png`
+  - Notebook: Section 1 of `notebooks/05_deep_learning.ipynb` (executed with outputs; placeholder sections preserved for Members 2–5).
