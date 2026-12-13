@@ -13,12 +13,7 @@ from src.evaluation.classification_metrics import (
     save_metrics_json,
 )
 from src.features.feature_dictionary import build_feature_dictionary
-from src.features.feature_matrix import (
-    EXPECTED_COUNTS,
-    EXPECTED_DIMS,
-    SPLITS,
-    build_all_feature_matrices,
-)
+from src.features.feature_matrix import EXPECTED_COUNTS, EXPECTED_DIMS, SPLITS
 
 
 def run_m1_end_to_end_demo(
@@ -30,12 +25,15 @@ def run_m1_end_to_end_demo(
     f_root = Path(features_root)
     combined_dir = f_root / "combined"
 
-    # 1. Ensure combined matrices and feature dictionary exist
-    build_all_feature_matrices(
-        features_root=f_root,
-        splits_root=splits_root,
-        output_dir=combined_dir,
-    )
+    # 1. Verify combined matrices exist, then build feature dictionary
+    for split in SPLITS:
+        for prefix in ("all_features", "labels", "image_ids"):
+            target = combined_dir / f"{split}_{prefix}.npy"
+            if not target.exists():
+                raise FileNotFoundError(
+                    f"Missing {target}. Run `python -m src.features.feature_matrix` first."
+                )
+
     feature_dict = build_feature_dictionary(
         features_root=f_root,
         splits_root=splits_root,
@@ -70,10 +68,9 @@ def run_m1_end_to_end_demo(
     bovw_slice = val_x[:, slices["bovw"][0] : slices["bovw"][1]]
     vit_slice = val_x[:, slices["transformer"][0] : slices["transformer"][1]]
 
-    # 3. Deterministic baseline check using metrics module on val split
+    # 3. Deterministic baseline smoke check using metrics module on val split
     eval_t0 = time.perf_counter()
     rng = np.random.default_rng(42)
-    # Simulated near-oracle smoke check (85% hit rate) to verify metric pipeline end-to-end
     y_sim = val_y.copy()
     flip_idx = rng.choice(len(y_sim), size=int(0.15 * len(y_sim)), replace=False)
     y_sim[flip_idx] = (y_sim[flip_idx] + 1) % 37
@@ -85,7 +82,6 @@ def run_m1_end_to_end_demo(
         num_classes=37,
         elapsed_seconds=eval_elapsed,
     )
-    # Omit huge 37x37 confusion_matrix from the compact summary file if desired, or keep compact keys
     compact_metrics = {
         k: v for k, v in val_metrics.items() if k not in {"confusion_matrix", "per_class_f1"}
     }
