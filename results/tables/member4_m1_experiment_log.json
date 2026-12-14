@@ -1,0 +1,172 @@
+{
+  "member": "Member 4 (Roger)",
+  "milestone": "Milestone 1",
+  "protocol": {
+    "standardization": "TRAIN-only z-score (TrainStandardizer, float64, ddof=0)",
+    "knn_implementation": "From-scratch NumPy only (vectorized GEMM, batched, stable sort, nearest-neighbour tie-break)",
+    "mrmr": {
+      "package": "mrmr-selection",
+      "function": "mrmr.mrmr_classif",
+      "version": "0.2.8",
+      "relevance": "ANOVA F-statistic (relevance='f')",
+      "redundancy": "mean absolute Pearson correlation (redundancy='c')",
+      "formulation": "ratio (FCQ: relevance / mean_redundancy)",
+      "fitted_on": "TRAIN only",
+      "chosen_k_star_on_val": 100
+    },
+    "test_policy": "Evaluated ONCE per VAL-frozen configuration; zero post-TEST tuning."
+  },
+  "hardware": {
+    "os": "Linux-6.6.159+-x86_64-with-glibc2.39",
+    "cpu": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+    "cpu_cores": 2,
+    "ram_gb": 12.67,
+    "python_version": "3.13.18",
+    "numpy_version": "2.4.6",
+    "mrmr_package": "mrmr-selection==0.2.8",
+    "short_label": "Intel(R) Xeon(R) CPU @ 2.20GHz (2 vCPUs, 12.67 GB RAM)"
+  },
+  "upstream_extraction_timings": {
+    "all_handcrafted": {
+      "ms_per_image": 28.491998380732074,
+      "source": "results/tables/handcrafted_extraction_timing.csv",
+      "note": "Member 2 recorded extraction time"
+    },
+    "color": {
+      "ms_per_image": 10.100379112804463,
+      "source": "results/tables/handcrafted_extraction_timing.csv",
+      "note": "Member 2 recorded extraction time"
+    },
+    "glcm": {
+      "ms_per_image": 2.850135297319363,
+      "source": "results/tables/handcrafted_extraction_timing.csv",
+      "note": "Member 2 recorded extraction time"
+    },
+    "hog": {
+      "ms_per_image": 4.983473452170363,
+      "source": "results/tables/handcrafted_extraction_timing.csv",
+      "note": "Member 2 recorded extraction time"
+    },
+    "lbp": {
+      "ms_per_image": 10.55807045856579,
+      "source": "results/tables/handcrafted_extraction_timing.csv",
+      "note": "Member 2 recorded extraction time"
+    },
+    "pooled_hog": {
+      "ms_per_image": 4.983473452170363,
+      "source": "results/tables/handcrafted_extraction_timing.csv",
+      "note": "Computed jointly with block HOG in extract_hog_components"
+    },
+    "bovw": {
+      "ms_per_image": 18.858943897128814,
+      "source": "features/bovw/bovw_metadata.json",
+      "note": "Member 3 SIFT+BoVW encoding (total fit+encode=285.3s)"
+    },
+    "backbone": {
+      "ms_per_image": 17.919386256633448,
+      "source": "features/transformer/*_metadata.json",
+      "note": "Member 3 frozen ViT-B/16 extraction (batch_size=16)"
+    },
+    "ALL": {
+      "ms_per_image": 65.27032853449434,
+      "source": "sum(all_handcrafted + bovw + backbone)",
+      "note": "Combined extraction cost across all three methods"
+    }
+  },
+  "best_by_feature_set_val": {
+    "color": {
+      "metric": "cosine",
+      "K": 3,
+      "val_accuracy": 0.10597826086956522,
+      "val_macro_f1": 0.10355323354602061
+    },
+    "lbp": {
+      "metric": "euclidean",
+      "K": 15,
+      "val_accuracy": 0.1331521739130435,
+      "val_macro_f1": 0.12250429462993205
+    },
+    "glcm": {
+      "metric": "cosine",
+      "K": 5,
+      "val_accuracy": 0.09239130434782608,
+      "val_macro_f1": 0.0883553332126258
+    },
+    "hog": {
+      "metric": "cosine",
+      "K": 15,
+      "val_accuracy": 0.12907608695652173,
+      "val_macro_f1": 0.12442947749349138
+    },
+    "pooled_hog": {
+      "metric": "euclidean",
+      "K": 3,
+      "val_accuracy": 0.059782608695652176,
+      "val_macro_f1": 0.057432609845512565
+    },
+    "all_handcrafted": {
+      "metric": "cosine",
+      "K": 9,
+      "val_accuracy": 0.1644021739130435,
+      "val_macro_f1": 0.1553117485818337
+    },
+    "bovw": {
+      "metric": "cosine",
+      "K": 5,
+      "val_accuracy": 0.125,
+      "val_macro_f1": 0.12266084425000193
+    },
+    "backbone": {
+      "metric": "cosine",
+      "K": 9,
+      "val_accuracy": 0.9252717391304348,
+      "val_macro_f1": 0.9251010235443834
+    },
+    "ALL": {
+      "metric": "cosine",
+      "K": 15,
+      "val_accuracy": 0.84375,
+      "val_macro_f1": 0.8432332856329611
+    }
+  },
+  "top_5_confused_pairs_backbone_test": [
+    {
+      "true_breed": "Bengal",
+      "predicted_breed": "Egyptian_Mau",
+      "count": 27
+    },
+    {
+      "true_breed": "Ragdoll",
+      "predicted_breed": "Birman",
+      "count": 26
+    },
+    {
+      "true_breed": "american_pit_bull_terrier",
+      "predicted_breed": "staffordshire_bull_terrier",
+      "count": 21
+    },
+    {
+      "true_breed": "Russian_Blue",
+      "predicted_breed": "British_Shorthair",
+      "count": 15
+    },
+    {
+      "true_breed": "american_bulldog",
+      "predicted_breed": "boxer",
+      "count": 15
+    }
+  ],
+  "outputs": {
+    "table_1_2": "results/tables/table_1_2_feature_sets.csv",
+    "table_1_3": "results/tables/table_1_3_knn_grid.csv",
+    "table_1_4": "results/tables/table_1_4_feature_selection.csv",
+    "table_1_5": "results/tables/table_1_5_cost.csv",
+    "confusion_matrices": "results/tables/member4_confusion_matrices.npz",
+    "figures": [
+      "results/figures/fig_09_val_accuracy_vs_k_knn.png",
+      "results/figures/fig_10_val_accuracy_vs_k_mrmr.png",
+      "results/figures/fig_11_confusion_matrices_m1.png",
+      "results/figures/fig_11a_cm_backbone_test.png"
+    ]
+  }
+}
