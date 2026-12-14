@@ -1,0 +1,42 @@
+{
+  "families": [
+    "handcrafted",
+    "bovw",
+    "transformer"
+  ],
+  "total_dimensions": 2968,
+  "slices": {
+    "handcrafted": [
+      0,
+      2100
+    ],
+    "bovw": [
+      2100,
+      2200
+    ],
+    "transformer": [
+      2200,
+      2968
+    ]
+  },
+  "splits": {
+    "train": {
+      "num_samples": 2944,
+      "num_features": 2968,
+      "dtype": "float32",
+      "num_classes": 37
+    },
+    "val": {
+      "num_samples": 736,
+      "num_features": 2968,
+      "dtype": "float32",
+      "num_classes": 37
+    },
+    "test": {
+      "num_samples": 3669,
+      "num_features": 2968,
+      "dtype": "float32",
+      "num_classes": 37
+    }
+  }
+}

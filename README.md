@@ -211,3 +211,39 @@ pytest -v tests/test_semantic_segmentation.py
   - Tables (`results/tables/`): `table_2_2_semantic_segmentation.csv`, `semantic_training_history.csv`, `semantic_metrics.json`, `semantic_test_per_image_metrics.csv`, `semantic_selected_test_ids.json`
   - Figures (`results/figures/`): `fig_m2_semantic_architecture.png`, `fig_m2_semantic_training_curves.png`, `fig_m2_semantic_predictions_vs_gt.png`, `fig_m2_semantic_confusion_matrix.png`
   - Notebook: Section 1 of `notebooks/05_deep_learning.ipynb` (executed with outputs; placeholder sections preserved for Members 2–5).
+
+---
+
+## Member 5 — Milestone 1 Handoff (Feature Integration & Evaluation)
+
+### Combined Feature Matrices & Per-Column Feature Dictionary (`features/combined/`)
+All three Milestone 1 feature families are validated, aligned by `image_id` against `data/splits/*.csv`, and concatenated into `float32` matrices (`2,968` total dimensions) by `src/features/feature_matrix.py` and `src/features/feature_dictionary.py`:
+
+| Split | Features File | Shape | Dtype | Labels & IDs |
+|---|---|---|---:|---|
+| **TRAIN** | `features/combined/train_all_features.npy` | `(2944, 2968)` | `float32` | `train_labels.npy`, `train_image_ids.npy` |
+| **VAL** | `features/combined/val_all_features.npy` | `(736, 2968)` | `float32` | `val_labels.npy`, `val_image_ids.npy` |
+| **TEST** | `features/combined/test_all_features.npy` | `(3669, 2968)` | `float32` | `test_labels.npy`, `test_image_ids.npy` |
+
+- **Zero-based family & subgroup column slices (`[start:end]`):**
+  - `handcrafted` (`[0 : 2100]`, 2,100 dims):
+    - `color`: `[0 : 108]` (108 dims)
+    - `lbp`: `[108 : 278]` (170 dims)
+    - `glcm`: `[278 : 318]` (40 dims)
+    - `hog_block`: `[318 : 2082]` (1,764 dims)
+    - `hog_pooled`: `[2082 : 2100]` (18 dims)
+  - `bovw` (`[2100 : 2200]`, 100 dims)
+  - `transformer` (`[2200 : 2968]`, 768 dims)
+- **Feature Dictionary (`features/combined/feature_dictionary.json`):** Contains all **2,968** 0-indexed column entries (`columns[0..2967]`) with `index`, `name`, `method`, `computation`, `preprocessing`, and `resolution`.
+
+### Shared Evaluation & Reproducibility Commands
+```bash
+# Build combined feature matrices & 2,968-column feature dictionary
+python -m src.features.feature_matrix
+python -m src.features.feature_dictionary
+python -m src.evaluation.m1_demo
+
+# Run integration & metric tests
+pytest -v tests/test_feature_matrix.py
+```
+- **Reusable classification metrics (`src/evaluation/classification_metrics.py`):** `compute_classification_metrics(y_true, y_pred, num_classes=37, elapsed_seconds=...)` returns accuracy, macro-F1, weighted-F1, macro precision/recall, per-class F1, 37×37 confusion matrix, and timing.

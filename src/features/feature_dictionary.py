@@ -7,27 +7,32 @@ from typing import Any
 from src.features.feature_matrix import EXPECTED_COUNTS, EXPECTED_DIMS, SPLITS
 
 # Detailed sub-feature breakdown within handcrafted (2,100 dims)
-# Color (108) + LBP (170) + GLCM (40) + HOG (1,782) = 2,100
+# Color (108) + LBP (170) + GLCM (40) + HOG block (1,764) + HOG pooled (18) = 2,100
 HANDCRAFTED_SUBGROUPS: list[dict[str, Any]] = [
     {
         "name": "color",
         "dim": 108,
-        "description": "Handcrafted color features (color histogram / grid / color descriptors).",
+        "description": "Handcrafted color features (RGB/HSV moments, RGB histograms, Hue histogram).",
     },
     {
         "name": "lbp",
         "dim": 170,
-        "description": "Local Binary Patterns (LBP) texture features.",
+        "description": "Uniform Local Binary Patterns (LBP, R=1, P=8) global + 4x4 grid histograms.",
     },
     {
         "name": "glcm",
         "dim": 40,
-        "description": "Gray-Level Co-occurrence Matrix (GLCM) texture statistics.",
+        "description": "Gray-Level Co-occurrence Matrix (GLCM) texture statistics (d=1,2; angles=0,45,90,135).",
     },
     {
-        "name": "hog",
-        "dim": 1782,
-        "description": "Histogram of Oriented Gradients (HOG) shape/edge descriptors.",
+        "name": "hog_block",
+        "dim": 1764,
+        "description": "L2-Hys block-normalized Histogram of Oriented Gradients (16x16 cells, 2x2 blocks, 9 bins).",
+    },
+    {
+        "name": "hog_pooled",
+        "dim": 18,
+        "description": "Global spatial mean- and max-pooled L2-normalized cell HOG orientation bins.",
     },
 ]
 
@@ -127,8 +132,88 @@ def build_feature_dictionary(
     if cursor != total_dims:
         raise ValueError(f"Final cursor ({cursor}) != total_dims ({total_dims}).")
 
+    # Build per-column feature dictionary (all 2,968 columns, 0-indexed)
+    columns: list[dict[str, Any]] = []
+    if hc_meta and isinstance(hc_meta.get("features"), list) and len(hc_meta["features"]) == EXPECTED_DIMS["handcrafted"]:
+        for idx, item in enumerate(hc_meta["features"]):
+            columns.append(
+                {
+                    "index": idx,
+                    "name": str(item["name"]),
+                    "method": str(item["method"]),
+                    "computation": str(item["computation"]),
+                    "preprocessing": item["preprocessing"],
+                    "resolution": item["resolution"],
+                }
+            )
+    else:
+        hc_cursor = 0
+        for sub in HANDCRAFTED_SUBGROUPS:
+            for local_i in range(int(sub["dim"])):
+                columns.append(
+                    {
+                        "index": hc_cursor,
+                        "name": f"handcrafted_{sub['name']}_{local_i:04d}",
+                        "method": f"handcrafted_{sub['name']}",
+                        "computation": sub["description"],
+                        "preprocessing": prep_cfg if prep_cfg else {"resolution": [128, 128], "operation": "contrast_stretch"},
+                        "resolution": [128, 128],
+                    }
+                )
+                hc_cursor += 1
+
+    bovw_preproc = {
+        "resize": [224, 224],
+        "color": "RGB->grayscale",
+        "descriptor": "OpenCV SIFT (128-D, max 200/image for TRAIN vocab fitting)",
+        "normalization": "L1-normalized histogram",
+    }
+    bovw_k = EXPECTED_DIMS["bovw"]
+    bovw_algo = bovw_meta.get("kmeans_algorithm", "MiniBatchKMeans") if bovw_meta else "MiniBatchKMeans"
+    bovw_seed = bovw_meta.get("seed", 42) if bovw_meta else 42
+    for word_idx in range(bovw_k):
+        columns.append(
+            {
+                "index": bovw_start + word_idx,
+                "name": f"bovw_sift_word_{word_idx:03d}",
+                "method": "bovw_sift",
+                "computation": (
+                    f"L1-normalized BoVW histogram frequency for visual word {word_idx}/{bovw_k} "
+                    f"({bovw_algo} on TRAIN SIFT descriptors, K={bovw_k}, seed={bovw_seed})"
+                ),
+                "preprocessing": bovw_preproc,
+                "resolution": [224, 224],
+            }
+        )
+
+    vit_preproc = {
+        "resize": [224, 224],
+        "normalization": "ImageNet ViT_B_16_Weights.IMAGENET1K_V1.transforms()",
+    }
+    vit_dim = EXPECTED_DIMS["transformer"]
+    vit_model = vit_meta.get("model", "vit_b_16") if vit_meta else "vit_b_16"
+    vit_weights = vit_meta.get("weights", "IMAGENET1K_V1") if vit_meta else "IMAGENET1K_V1"
+    for dim_idx in range(vit_dim):
+        columns.append(
+            {
+                "index": vit_start + dim_idx,
+                "name": f"transformer_{vit_model}_dim_{dim_idx:03d}",
+                "method": f"frozen_{vit_model}",
+                "computation": (
+                    f"Frozen {vit_model} ({vit_weights}) encoder embedding dimension "
+                    f"{dim_idx}/{vit_dim} before classification head"
+                ),
+                "preprocessing": vit_preproc,
+                "resolution": [224, 224],
+            }
+        )
+
+    if len(columns) != total_dims:
+        raise ValueError(f"Column dictionary count ({len(columns)}) != total_dims ({total_dims}).")
+
     dictionary: dict[str, Any] = {
-        "schema_version": "1.0",
+        "schema_version": "1.1",
+        "index_convention": "0-based (0 to total_dimensions - 1)",
         "dataset": {
             "name": "Oxford-IIIT Pet",
             "num_classes": 37,
@@ -161,6 +246,7 @@ def build_feature_dictionary(
             },
         },
         "entries": entries,
+        "columns": columns,
         "upstream_metadata_present": {
             "split_metadata": split_meta is not None,
             "preprocessing_config": prep_cfg is not None,
