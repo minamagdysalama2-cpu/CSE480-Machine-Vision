@@ -1,0 +1,7 @@
+trial_id,trial_label,architecture,split,lr,weight_decay,batch_size,dropout,freeze_encoder_blocks,epochs_run,best_epoch,loss,accuracy,macro_f1,weighted_f1,total_params,trainable_params,model_size_mb,training_time_sec,peak_gpu_memory_mb,inference_ms_per_image,is_selected
+T1,"Frozen Backbone Linear Probe (freeze=12/12, lr=1e-3)",vit_b_16,VAL,0.001,0.0001,32.0,0.1,12,14,10,0.15323,0.94837,0.948695,0.948555,85827109,29989,327.4,931.22,733.07,5.997,False
+T2,"Partial Fine-Tune Top-4 Blocks (freeze=8/12, lr=1e-4)",vit_b_16,VAL,0.0001,0.0001,32.0,0.1,8,10,6,0.15543,0.959239,0.959796,0.959684,85827109,28381477,327.4,486.93,1435.42,7.8721,False
+T3,"Partial Fine-Tune Top-6 Blocks (freeze=6/12, lr=1e-4)",vit_b_16,VAL,0.0001,0.0001,32.0,0.1,6,11,7,0.19801,0.952446,0.953338,0.953121,85827109,42557221,327.4,575.44,1923.47,7.7625,False
+T4,"Full Fine-Tune All 12 Blocks (freeze=0/12, lr=3e-5)",vit_b_16,VAL,3e-05,0.0001,32.0,0.1,0,11,7,0.16388,0.961957,0.962539,0.962372,85827109,85827109,327.4,1215.44,3406.46,8.5494,True
+T4_TEST,Selected vit_b_16 (T4) — Single TEST Eval,vit_b_16,TEST,3e-05,0.0001,32.0,0.1,0,11,7,0.24607,0.938403,0.937868,0.93833,85827109,85827109,327.4,1215.44,3406.46,9.0355,True
+M1_BEST_KNN,Milestone 1 Best K-NN (Frozen ViT-B/16 + Cosine K=9),vit_b_16_frozen_cosine_9nn,TEST,,,,,12,0,0,,0.905151,0.903743,,85798656,0,327.3,0.0,0.0,,False

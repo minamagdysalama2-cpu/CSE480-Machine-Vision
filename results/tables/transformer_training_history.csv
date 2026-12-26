@@ -1,0 +1,47 @@
+trial_id,trial_label,epoch,lr,train_loss,train_accuracy,val_loss,val_accuracy,val_macro_f1,epoch_time_sec
+T1,"Frozen Backbone Linear Probe (freeze=12/12, lr=1e-3)",1,0.001,0.99973,0.81318,0.26371,0.93342,0.9334,32.93
+T1,"Frozen Backbone Linear Probe (freeze=12/12, lr=1e-3)",2,0.00098908,0.19825,0.95143,0.2059,0.93071,0.93109,32.97
+T1,"Frozen Backbone Linear Probe (freeze=12/12, lr=1e-3)",3,0.00095682,0.12272,0.97249,0.18529,0.93614,0.93715,33.02
+T1,"Frozen Backbone Linear Probe (freeze=12/12, lr=1e-3)",4,0.0009046,0.08262,0.98166,0.17069,0.94293,0.9437,32.83
+T1,"Frozen Backbone Linear Probe (freeze=12/12, lr=1e-3)",5,0.00083473,0.06129,0.98811,0.17358,0.94022,0.94053,34.77
+T1,"Frozen Backbone Linear Probe (freeze=12/12, lr=1e-3)",6,0.00075025,0.04629,0.99185,0.15663,0.94837,0.94866,389.89
+T1,"Frozen Backbone Linear Probe (freeze=12/12, lr=1e-3)",7,0.00065485,0.03721,0.99558,0.16454,0.93886,0.93928,32.25
+T1,"Frozen Backbone Linear Probe (freeze=12/12, lr=1e-3)",8,0.00055271,0.0333,0.99558,0.15828,0.94701,0.94742,32.4
+T1,"Frozen Backbone Linear Probe (freeze=12/12, lr=1e-3)",9,0.00044829,0.0303,0.99762,0.16151,0.94022,0.94079,32.13
+T1,"Frozen Backbone Linear Probe (freeze=12/12, lr=1e-3)",10,0.00034615,0.02636,0.99762,0.15323,0.94837,0.94869,32.5
+T1,"Frozen Backbone Linear Probe (freeze=12/12, lr=1e-3)",11,0.00025075,0.02446,0.99864,0.15769,0.94293,0.94357,115.5
+T1,"Frozen Backbone Linear Probe (freeze=12/12, lr=1e-3)",12,0.00016627,0.02219,0.9983,0.15616,0.94565,0.94613,39.82
+T1,"Frozen Backbone Linear Probe (freeze=12/12, lr=1e-3)",13,9.64e-05,0.02182,0.99796,0.15671,0.94429,0.94486,45.93
+T1,"Frozen Backbone Linear Probe (freeze=12/12, lr=1e-3)",14,4.418e-05,0.02109,0.99796,0.15714,0.94429,0.94486,43.87
+T2,"Partial Fine-Tune Top-4 Blocks (freeze=8/12, lr=1e-4)",1,0.0001,0.96741,0.80129,0.25593,0.92663,0.92671,47.04
+T2,"Partial Fine-Tune Top-4 Blocks (freeze=8/12, lr=1e-4)",2,9.892e-05,0.12751,0.96569,0.22874,0.92391,0.92483,49.04
+T2,"Partial Fine-Tune Top-4 Blocks (freeze=8/12, lr=1e-4)",3,9.572e-05,0.04518,0.98811,0.23348,0.93207,0.93348,49.12
+T2,"Partial Fine-Tune Top-4 Blocks (freeze=8/12, lr=1e-4)",4,9.055e-05,0.01924,0.99524,0.16248,0.9538,0.9542,47.99
+T2,"Partial Fine-Tune Top-4 Blocks (freeze=8/12, lr=1e-4)",5,8.362e-05,0.00591,0.99966,0.19994,0.95245,0.95336,48.42
+T2,"Partial Fine-Tune Top-4 Blocks (freeze=8/12, lr=1e-4)",6,7.525e-05,0.00475,0.99932,0.15543,0.95924,0.9598,47.84
+T2,"Partial Fine-Tune Top-4 Blocks (freeze=8/12, lr=1e-4)",7,6.58e-05,0.0022,1.0,0.18583,0.95109,0.95184,49.15
+T2,"Partial Fine-Tune Top-4 Blocks (freeze=8/12, lr=1e-4)",8,5.567e-05,0.0034,0.99932,0.17271,0.95109,0.95206,49.17
+T2,"Partial Fine-Tune Top-4 Blocks (freeze=8/12, lr=1e-4)",9,4.533e-05,0.00555,0.99898,0.19582,0.95109,0.95202,49.73
+T2,"Partial Fine-Tune Top-4 Blocks (freeze=8/12, lr=1e-4)",10,3.52e-05,0.00138,1.0,0.18916,0.9538,0.95469,49.02
+T3,"Partial Fine-Tune Top-6 Blocks (freeze=6/12, lr=1e-4)",1,0.0001,0.94276,0.80163,0.25684,0.93614,0.93708,51.47
+T3,"Partial Fine-Tune Top-6 Blocks (freeze=6/12, lr=1e-4)",2,9.892e-05,0.14467,0.95754,0.25077,0.92663,0.92728,51.36
+T3,"Partial Fine-Tune Top-6 Blocks (freeze=6/12, lr=1e-4)",3,9.572e-05,0.04039,0.99083,0.23685,0.93886,0.93949,53.04
+T3,"Partial Fine-Tune Top-6 Blocks (freeze=6/12, lr=1e-4)",4,9.055e-05,0.01805,0.99592,0.19944,0.94837,0.94914,53.64
+T3,"Partial Fine-Tune Top-6 Blocks (freeze=6/12, lr=1e-4)",5,8.362e-05,0.01907,0.99558,0.23175,0.94293,0.94305,52.91
+T3,"Partial Fine-Tune Top-6 Blocks (freeze=6/12, lr=1e-4)",6,7.525e-05,0.00345,0.99966,0.19869,0.95109,0.95211,51.65
+T3,"Partial Fine-Tune Top-6 Blocks (freeze=6/12, lr=1e-4)",7,6.58e-05,0.00295,0.99966,0.19801,0.95245,0.95334,51.72
+T3,"Partial Fine-Tune Top-6 Blocks (freeze=6/12, lr=1e-4)",8,5.567e-05,0.00141,1.0,0.20082,0.95109,0.95192,52.53
+T3,"Partial Fine-Tune Top-6 Blocks (freeze=6/12, lr=1e-4)",9,4.533e-05,0.0012,1.0,0.23674,0.94837,0.94925,52.83
+T3,"Partial Fine-Tune Top-6 Blocks (freeze=6/12, lr=1e-4)",10,3.52e-05,0.0011,1.0,0.21178,0.94837,0.94926,51.86
+T3,"Partial Fine-Tune Top-6 Blocks (freeze=6/12, lr=1e-4)",11,2.575e-05,0.00099,1.0,0.21173,0.94973,0.95068,51.85
+T4,"Full Fine-Tune All 12 Blocks (freeze=0/12, lr=3e-5)",1,3e-05,1.82248,0.67357,0.56627,0.9144,0.91316,157.63
+T4,"Full Fine-Tune All 12 Blocks (freeze=0/12, lr=3e-5)",2,2.968e-05,0.30626,0.95312,0.25564,0.95516,0.95552,147.48
+T4,"Full Fine-Tune All 12 Blocks (freeze=0/12, lr=3e-5)",3,2.875e-05,0.10812,0.982,0.19412,0.94701,0.94641,134.71
+T4,"Full Fine-Tune All 12 Blocks (freeze=0/12, lr=3e-5)",4,2.723e-05,0.0439,0.99423,0.22142,0.94837,0.94896,116.4
+T4,"Full Fine-Tune All 12 Blocks (freeze=0/12, lr=3e-5)",5,2.52e-05,0.01555,0.99864,0.18552,0.94837,0.94951,71.63
+T4,"Full Fine-Tune All 12 Blocks (freeze=0/12, lr=3e-5)",6,2.275e-05,0.00602,1.0,0.17405,0.95788,0.9586,63.55
+T4,"Full Fine-Tune All 12 Blocks (freeze=0/12, lr=3e-5)",7,1.998e-05,0.0044,1.0,0.16388,0.96196,0.96254,65.08
+T4,"Full Fine-Tune All 12 Blocks (freeze=0/12, lr=3e-5)",8,1.702e-05,0.00336,1.0,0.15682,0.95516,0.95571,63.73
+T4,"Full Fine-Tune All 12 Blocks (freeze=0/12, lr=3e-5)",9,1.398e-05,0.00309,1.0,0.18551,0.95516,0.95569,63.62
+T4,"Full Fine-Tune All 12 Blocks (freeze=0/12, lr=3e-5)",10,1.102e-05,0.00317,0.99966,0.16382,0.95788,0.95837,61.68
+T4,"Full Fine-Tune All 12 Blocks (freeze=0/12, lr=3e-5)",11,8.25e-06,0.00257,1.0,0.16272,0.95924,0.95964,130.27
