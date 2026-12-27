@@ -343,6 +343,41 @@ pytest -v tests/test_transformer_classifier.py
 
 ---
 
+## Member 5 — Milestone 2 Handoff (COCO-Pretrained Mask R-CNN Instance Segmentation, Semantic Comparison & Demonstration)
+
+### Architecture, Trimap Target Policy & Training Protocol (`src/segmentation/instance/`)
+- **Documented Trimap-to-Instance Policy (`include_border=True`):** Raw Oxford-IIIT Pet trimaps encode `{1: pet interior, 2: background, 3: fur border collar}`. `PetInstanceDataset` (`src/segmentation/instance/dataset.py`) merges `1 | 3 -> 1` (`pet` single foreground class) and maps `2 -> 0` (`background`), deriving a tight half-open `[x1, y1, x2, y2]` `float32` bounding box around the complete physical pet silhouette.
+- **Model (`src/segmentation/instance/model.py`):** COCO-pretrained `torchvision.models.detection.maskrcnn_resnet50_fpn_v2` (`MaskRCNN_ResNet50_FPN_V2_Weights.DEFAULT` / `COCO_V1`, `min_size=480`, `max_size=640`) with replaced 2-class `FastRCNNPredictor` (`1024 -> 2` classes + `8` box deltas) and 2-class `MaskRCNNPredictor` (`256 -> 256` `ConvTranspose2d` + `1×1` `Conv2d -> 2` classes). Total parameters: `45,880,411` (`175.02 MB` FP32).
+- **Training & VAL Selection (`src/segmentation/instance/train.py`):** Verified with an 8-image multi-task loss overfit sanity check (`loss 2.0511 -> 0.1299` in `4.98s`), followed by 3 controlled `VAL` freezing/LR trials (`seed=42`, built-in 5-component Mask R-CNN multi-task loss, `AdamW`, `CosineAnnealingLR`, `batch_size=4`, AMP FP16). Selected strictly on `VAL Mask AP@[0.5:0.95]` (`faster-coco-eval` streaming RLE COCO evaluator) and evaluated **once** on `TEST` (`3,669` images).
+
+### Table 2.3 — Mask R-CNN VAL Trials & Single TEST Evaluation (`results/tables/table_2_3_instance_segmentation.csv`)
+
+| Trial | Setting | Split | Best Epoch | Box AP@0.5 | Box AP@[.5:.95] | Mask AP@0.5 | Mask AP@[.5:.95] | Pet IoU | Trainable Params | Train Time | Inference |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| I1 | Frozen ResNet Backbone + FPN/Heads (`trainable_layers=0`, `lr=3e-4`) | VAL | 3/4 | 98.68% | 71.99% | 99.93% | 83.20% | 90.86% | 22.37M | 1,120.8s | 42.12 ms/img |
+| I2 | Fine-Tune Top-2 Stages `L3–L4` (`trainable_layers=2`, `lr=2e-4`) | VAL | 4/4 | 98.09% | 72.06% | 98.87% | 83.73% | 91.10% | 44.44M | 1,061.8s | 42.12 ms/img |
+| **I3** | **Fine-Tune Top-3 Stages `L2–L4` (`trainable_layers=3`, `lr=1e-4`) (Selected)** | **VAL** | **5/5** | **98.37%** | **74.62%** | **99.81%** | **85.16%** | **91.51%** | **45.66M** | **1,611.8s** | **42.12 ms/img** |
+| **I3_TEST** | **Selected `Mask R-CNN` (`I3`) — Single Authorized TEST Eval** | **TEST** | **5/5** | **98.44%** | **81.10%** | **98.60%** | **85.16%** | **91.74%** | **45.66M** | **—** | **40.78 ms/img** |
+
+### Aligned TEST Comparison Against Member 1 Semantic Segmentation (`results/tables/instance_vs_semantic_test_per_image.csv`)
+- Across all **`3,669` official `TEST` images** (`exact_id_order_verified = true`) under the identical `256×256` nearest-neighbour foreground definition (`pet ∪ border`, i.e., raw trimap `{1, 3}` vs. Member 1 semantic classes `{0, 2}`):
+  - **Member 5 Instance Mask R-CNN:** **`91.72%` Mean Pet IoU** (`93.47%` Median IoU, `95.43%` Mean Dice; Cats `91.38%`, Dogs `91.88%`).
+  - **Member 1 Semantic ResNet34-UNet:** **`91.62%` Mean Pet IoU** (`93.29%` Median IoU, `95.40%` Mean Dice; Cats `91.54%`, Dogs `91.66%`).
+  - **Trade-Off:** Both models achieve nearly identical pixel-level foreground overlap (`+0.10 pp` for Mask R-CNN), while Mask R-CNN additionally provides instance bounding boxes (`98.44%` Box AP@0.5) at `1.79×` higher latency (`40.78` vs. `22.83 ms/img`) and `1.87×` larger parameter count (`45.88M` vs. `24.51M`), whereas ResNet34-UNet explicitly separates the 3rd `border` trimap class (`61.74%` border IoU, `89.22%` strict interior-only Pet IoU).
+- **Commands & Generated Outputs:**
+```bash
+python -m src.segmentation.instance.train
+python -m src.segmentation.instance.predict --split-csv data/splits/test.csv --checkpoint models/maskrcnn/best_maskrcnn_pet.pt
+python -m src.evaluation.visualization
+pytest -v tests/test_segmentation.py
+```
+  - Checkpoint (git-ignored): `models/maskrcnn/best_maskrcnn_pet.pt` (`175.40 MB`), `models/maskrcnn/test_pred_masks_256.npz`
+  - Tables (`results/tables/`): `table_2_3_instance_segmentation.csv`, `instance_mrcnn_training_history.csv`, `instance_mrcnn_train_log.json`, `instance_mrcnn_test_metrics.json`, `instance_vs_semantic_test_per_image.csv`
+  - Figures (`results/figures/`): `fig_m2_instance_architecture.png`, `fig_m2_instance_trimap_targets.png`, `fig_m2_instance_training_curves.png`, `fig_m2_instance_predictions_vs_gt.png`, `fig_m2_semantic_vs_instance_comparison.png`, `fig_m2_accuracy_vs_cost_all.png`
+  - Notebooks: Section 5 of `notebooks/05_deep_learning.ipynb` and `notebooks/06_demonstration.ipynb`
+
+---
+
 ## Member 4 — Milestone 2 Handoff (ConvNeXt-Tiny 3rd Classifier, Table 2.1 & Random Search Tuning)
 
 ### Classifier 3 Architecture & Protocol (`src/classification/convnext/`)
@@ -391,4 +426,3 @@ python -m src.classification.hyperparameter_search tune --num-trials 20 --seed 4
   - Tables (`results/tables/`): `convnext_trials_summary.csv`, `convnext_training_history.csv`, `convnext_metrics.json`, `convnext_test_predictions.csv`, `table_2_1_classifiers.csv`, `m2_classifier_selection.json`, `smoke_tuning_check.json`, `table_2_4_hyperparameter_tuning.csv`, `hyperparameter_tuning_metrics.json`, `hyperparameter_tuning_progress.json`, `tuned_training_history.csv`, `tuned_test_predictions.csv`, `m2_accuracy_vs_cost.csv`
   - Figures (`results/figures/`): `fig_m2_convnext_architecture.png`, `fig_m2_convnext_training_curves.png`, `fig_m2_convnext_confusion_matrix.png`, `fig_m2_convnext_predictions_vs_gt.png`, `fig_m2_tuning_val_vs_hyperparameters.png`, `fig_m2_tuned_training_curves.png`, `fig_m2_tuned_confusion_matrix.png`, `fig_m2_tuned_predictions_vs_gt.png`, `fig_m2_accuracy_vs_cost.png`
   - Notebooks: Section 4 of `notebooks/05_deep_learning.ipynb`, `notebooks/member4_m2_colab_runner.ipynb`
-
