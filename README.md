@@ -340,3 +340,55 @@ pytest -v tests/test_transformer_classifier.py
   - Tables (`results/tables/`): `transformer_classifier_trials.csv`, `transformer_training_history.csv`, `transformer_classifier_metrics.json`, `transformer_test_predictions.csv`
   - Figures (`results/figures/`): `fig_m2_transformer_architecture.png`, `fig_m2_transformer_training_curves.png`, `fig_m2_transformer_confusion_matrix.png`, `fig_m2_transformer_predictions_vs_gt.png`
   - Notebook: Section 3 of `notebooks/05_deep_learning.ipynb`
+
+---
+
+## Member 4 — Milestone 2 Handoff (ConvNeXt-Tiny 3rd Classifier, Table 2.1 & Random Search Tuning)
+
+### Classifier 3 Architecture & Protocol (`src/classification/convnext/`)
+- **Architecture:** `ConvNeXtTinyBreedClassifier` (`src/classification/convnext/model.py`) — ImageNet-pretrained `torchvision.models.convnext_tiny` (`ConvNeXt_Tiny_Weights.IMAGENET1K_V1`) with a `4×4` patchify stem, 4 hierarchical ConvNeXt stages (`96 -> 192 -> 384 -> 768` channels, `[3, 3, 9, 3]` blocks), global average pooling, pretrained `LayerNorm2d(768)`, and a new 37-breed head (`Dropout(p) -> Linear(768, 37)`).
+- **Input / Output:** `[B, 3, 224, 224]` ImageNet-normalized RGB tensors → `[B, 37]` unnormalized breed logits (`0..36`).
+- **Parameters & Size:** `27,848,581` total (`27.85M`, `106.23 MB` FP32; `29,989` trainable in head-only mode, `15,500,581` trainable in Stage-4 fine-tuning `N2`, `27,848,581` in full fine-tuning).
+- **Protocol & Sanity Check:** Verified with an 8-image TRAIN overfit check (`loss 3.84644 → 0.00028`, `100.0%` accuracy in `6.14s`) and 23/23 unit tests (`python -m pytest -v tests/test_classification.py tests/test_cnn.py tests/test_transformer_classifier.py`), followed by 5 controlled VAL trials (`N1`–`N5`, `<= 8` cap) under the exact shared classification protocol on Google Colab NVIDIA L4 (`22.03 GB` VRAM, PyTorch `2.14.1+cu130`, AMP FP16).
+
+### ConvNeXt-Tiny Trial Results (`results/tables/convnext_trials_summary.csv`)
+
+| Trial | Setting | Split | Best Epoch | Accuracy | Macro-F1 | Trainable Params | Train Time | Peak VRAM | Inference |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|
+| N1 | Head Only (`freeze=5`, `lr=1e-3`) | VAL | 7/11 | 95.79% | 95.80% | 0.03M | 202.2s | 490 MB | 3.32 ms/img |
+| **N2** | **Unfreeze Stage 4 (`freeze=4`, `lr=3e-4`, `drop=0.2`) (Selected)** | **VAL** | **7/11** | **96.20%** | **96.22%** | **15.50M** | **202.0s** | **776 MB** | **3.27 ms/img** |
+| N3 | Unfreeze Stages 3+4 (`freeze=3`, `lr=1e-4`) | VAL | 3/7 | 96.20% | 96.20% | 26.61M | 128.6s | 1,334 MB | 3.24 ms/img |
+| N4 | Full Fine-Tune (`freeze=0`, `lr=1e-4`) | VAL | 7/11 | 95.65% | 95.69% | 27.85M | 207.7s | 2,635 MB | 3.34 ms/img |
+| N5 | Full Fine-Tune Conservative (`freeze=0`, `lr=5e-5`) | VAL | 7/11 | 96.06% | 96.10% | 27.85M | 203.0s | 2,636 MB | 3.27 ms/img |
+| **N2_TEST** | **Selected `ConvNeXt-Tiny` (`N2`) — Single Authorized TEST Eval** | **TEST** | **7/11** | **94.28%** | **94.21%** | **15.50M** | **—** | **—** | **3.15 ms/img** |
+
+- **Checkpoint (git-ignored, stored on Google Drive):** `models/convnext/best_convnext_tiny.pt` (`sha256: 90aac1543f88989a...`, `106.30 MB`, VAL reload diff `4.8e-7`).
+
+### Table 2.1 — Initial Classifier Comparison & Strict VAL-Only Selection (`results/tables/table_2_1_classifiers.csv`)
+
+| VAL Rank | Classifier | Initial Trial | VAL Acc | VAL Macro-F1 | TEST Acc | TEST Macro-F1 | Params | Size | Train Time | TEST Latency | Selected |
+|---:|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| **1** | **ViT-B/16 (Transformer, Member 3)** | `T4` | **96.20%** | **96.25%** | 93.84% | 93.79% | 85.83M | 327.4 MB | 1,215.4s | 9.04 ms/img | **Yes** |
+| 2 | ConvNeXt-Tiny (3rd Classifier, Member 4) | `N2` | 96.20% | 96.22% | **94.28%** | **94.21%** | 27.85M | 106.2 MB | 202.0s | **3.15 ms/img** | No |
+| 3 | ResNet-50 (CNN, Member 2) | `C2` | 95.24% | 95.29% | 91.71% | 91.60% | 23.58M | 90.2 MB | 214.4s | 3.47 ms/img | No |
+| Ref | M1 Best K-NN (Frozen ViT-B/16 + Cosine 9-NN) | `9-NN` | 92.53% | 92.51% | 90.52% | 90.37% | 85.80M | 327.3 MB | 0.0s | 18.42 ms/img | No |
+
+- **Zero-Leakage Selection Rule:** Ranked strictly by **VAL macro-F1** (primary) and **VAL accuracy** (tie-breaker). `ViT-B/16` (`96.25%` VAL F1) edged out `ConvNeXt-Tiny` (`96.22%` VAL F1) by `0.03 pp` on VAL and was selected for hyperparameter tuning without inspecting TEST metrics.
+
+### Table 2.4 — Random Search Hyperparameter Tuning (`src/classification/hyperparameter_search.py`)
+- **Search Protocol:** Tuned **7 hyperparameters** (`lr`, `weight_decay`, `batch_size`, `dropout`, `label_smoothing`, `augmentation_strength`, `freeze_depth`) on `ViT-B/16` via deterministic random search (`search_seed=42`, **20/20 trials completed**, `0` failures, `<= 30` budget cap, total tuning wall time `4,233.0s` / `70.5 min` on NVIDIA L4). Passed 1-trial smoke check (`smoke_tuning_check.json`, `8.1s`) beforehand.
+- **Frozen Best Trial (`RS16`, VAL-selected):** `lr=2.61e-5`, `weight_decay=7.60e-5`, `batch_size=32`, `dropout=0.223`, `label_smoothing=0.1`, `augmentation_strength=medium`, `freeze_depth=6` (`42.56M` trainable / `43.27M` frozen params, best epoch `5/9`, `166.1s` train time, `2,554 MB` peak VRAM).
+  - **VAL Performance:** **`97.15%` accuracy / `97.18%` macro-F1** (`+0.95 pp` VAL acc and `+0.93 pp` VAL macro-F1 over initial `ViT-B/16` `T4`; reload verification diff `3.9e-7`).
+  - **Single Frozen TEST Evaluation (`RS16_TEST`):** **`93.51%` accuracy / `93.42%` macro-F1** at **`3.14 ms/img`** (NVIDIA L4 AMP FP16), `sha256: c4a9bce4aa5a1512...` (`models/tuned/best_tuned_vit_b_16.pt`, `327.47 MB`, git-ignored).
+- **Commands & Generated Outputs:**
+```bash
+python -m pytest -v tests/test_classification.py
+python -m src.classification.convnext.train
+python -m src.classification.hyperparameter_search compare
+python -m src.classification.hyperparameter_search smoke
+python -m src.classification.hyperparameter_search tune --num-trials 20 --seed 42
+```
+  - Tables (`results/tables/`): `convnext_trials_summary.csv`, `convnext_training_history.csv`, `convnext_metrics.json`, `convnext_test_predictions.csv`, `table_2_1_classifiers.csv`, `m2_classifier_selection.json`, `smoke_tuning_check.json`, `table_2_4_hyperparameter_tuning.csv`, `hyperparameter_tuning_metrics.json`, `hyperparameter_tuning_progress.json`, `tuned_training_history.csv`, `tuned_test_predictions.csv`, `m2_accuracy_vs_cost.csv`
+  - Figures (`results/figures/`): `fig_m2_convnext_architecture.png`, `fig_m2_convnext_training_curves.png`, `fig_m2_convnext_confusion_matrix.png`, `fig_m2_convnext_predictions_vs_gt.png`, `fig_m2_tuning_val_vs_hyperparameters.png`, `fig_m2_tuned_training_curves.png`, `fig_m2_tuned_confusion_matrix.png`, `fig_m2_tuned_predictions_vs_gt.png`, `fig_m2_accuracy_vs_cost.png`
+  - Notebooks: Section 4 of `notebooks/05_deep_learning.ipynb`, `notebooks/member4_m2_colab_runner.ipynb`
+
