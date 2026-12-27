@@ -1,9 +1,9 @@
 {
-  "checkpoint": "/content/drive/MyDrive/CSE480_M2_instance_mrcnn/best_mask_rcnn.pt",
-  "checkpoint_epoch": 1,
-  "checkpoint_val_pet_iou": 0.871781454661783,
+  "checkpoint": "/content/drive/MyDrive/CSE480_M2_instance_mrcnn/best_mask_rcnn_3ep.pt",
+  "checkpoint_epoch": 2,
+  "checkpoint_val_pet_iou": 0.8811885268837054,
   "num_test_samples": 3669,
-  "test_pet_iou": 0.880220747734229,
-  "test_pet_dice": 0.9320361824475025,
-  "note": "Computed directly from best_mask_rcnn.pt after KeyError in predict.py"
+  "test_pet_iou": 0.8931824852890163,
+  "test_pet_dice": 0.9393617995704056,
+  "note": "Best checkpoint from 3-epoch A100 run (Epoch 2)"
 }
