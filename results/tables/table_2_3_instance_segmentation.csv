@@ -1,0 +1,5 @@
+trial_id,trial_label,model,split,lr,weight_decay,batch_size,trainable_backbone_layers,trainable_params,total_params,model_size_mb,epochs_run,best_epoch,box_ap_50,box_ap_50_95,mask_ap_50,mask_ap_50_95,pet_iou,pet_iou_256,training_time_sec,peak_gpu_memory_mb,inference_ms_per_image,is_selected
+I1,"Frozen ResNet Backbone + FPN/Heads (trainable_layers=0, lr=3e-4)",MaskRCNN_ResNet50_FPN_V2,VAL,0.0003,0.0001,4,0,22372379,45880411,175.02,4,3,0.9868,0.7199,0.9993,0.832,0.9086,0.9086,1120.8,2025.0,42.1202,False
+I2,"Fine-Tune Top-2 Stages L3-L4 (trainable_layers=2, lr=2e-4)",MaskRCNN_ResNet50_FPN_V2,VAL,0.0002,0.0001,4,2,44435483,45880411,175.02,4,4,0.9809,0.7206,0.9887,0.8373,0.911,0.911,1061.8,2410.0,42.1202,False
+I3,"Fine-Tune Top-3 Stages L2-L4 (trainable_layers=3, lr=1e-4)",MaskRCNN_ResNet50_FPN_V2,VAL,0.0001,0.0001,4,3,45655067,45880411,175.02,5,5,0.983743,0.746181,0.99807,0.851582,0.915082,0.914555,1611.8,2685.0,42.1202,True
+I3_TEST,"Fine-Tune Top-3 Stages L2-L4 (trainable_layers=3, lr=1e-4) — Single TEST Eval",MaskRCNN_ResNet50_FPN_V2,TEST,0.0001,0.0001,4,3,45655067,45880411,175.02,5,5,0.98437,0.810999,0.985979,0.851627,0.917429,0.91718,1611.8,2685.0,40.7783,True

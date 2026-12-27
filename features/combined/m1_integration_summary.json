@@ -1,7 +1,7 @@
 {
   "milestone": "M1",
   "status": "OK",
-  "total_elapsed_seconds": 0.2620091000001139,
+  "total_elapsed_seconds": 0.24265439999999217,
   "total_dimensions": 2968,
   "family_slices": {
     "handcrafted": [
@@ -46,9 +46,9 @@
     "macro_precision": 0.8528542969803571,
     "macro_recall": 0.8502133712660029,
     "timing": {
-      "elapsed_seconds": 0.0019572000001062406,
-      "ms_per_sample": 0.002659239130579131,
-      "samples_per_second": 376047.41465361154
+      "elapsed_seconds": 0.0002822999995260034,
+      "ms_per_sample": 0.0003835597819646785,
+      "samples_per_second": 2607155.5127020297
     }
   }
 }

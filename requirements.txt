@@ -17,6 +17,10 @@ nbconvert>=7.16
 # Milestone 1 feature selection (Member 4)
 mrmr-selection>=0.2.8
 
-# PyTorch is required for the frozen Milestone 1 transformer backbone.
+# PyTorch is required for the frozen Milestone 1 transformer backbone and Milestone 2 deep learning.
 torch>=2.4
 torchvision>=0.19
+
+# Milestone 2 instance segmentation COCO Box/Mask AP evaluation (Member 5)
+torchmetrics>=1.4
+faster-coco-eval>=1.6
