@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import time
 from pathlib import Path
 
@@ -23,12 +24,13 @@ def _move_targets(targets, device):
 
 
 @torch.no_grad()
-def evaluate_val_pet_iou(model, loader, device, score_thresh: float = 0.5):
+def evaluate_val_pet_iou(model, loader, device, score_thresh: float = 0.5, use_amp: bool = True):
     model.eval()
     ious = []
     for images, targets in loader:
         images = [img.to(device) for img in images]
-        preds = model(images)
+        with torch.amp.autocast("cuda", enabled=(use_amp and device.type == "cuda")):
+            preds = model(images)
         for pred, tgt in zip(preds, targets):
             gt_masks = tgt["masks"].numpy()
             gt_union = (gt_masks.sum(axis=0) > 0) if gt_masks.size > 0 else None
@@ -36,10 +38,7 @@ def evaluate_val_pet_iou(model, loader, device, score_thresh: float = 0.5):
             scores = pred["scores"].detach().cpu().numpy()
             masks = pred["masks"].detach().cpu().numpy()
             keep = scores >= score_thresh
-            if keep.any():
-                pred_union = (masks[keep, 0] >= 0.5).any(axis=0)
-            else:
-                pred_union = None
+            pred_union = (masks[keep, 0] >= 0.5).any(axis=0) if keep.any() else None
 
             if gt_union is None and pred_union is None:
                 ious.append(1.0)
@@ -53,14 +52,20 @@ def evaluate_val_pet_iou(model, loader, device, score_thresh: float = 0.5):
 
 
 def main():
+    os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
+
     parser = argparse.ArgumentParser()
     parser.add_argument("--train-csv", default="data/splits/train.csv")
     parser.add_argument("--val-csv", default="data/splits/val.csv")
     parser.add_argument("--images-dir", required=True)
     parser.add_argument("--trimaps-dir", required=True)
     parser.add_argument("--epochs", type=int, default=8)
-    parser.add_argument("--batch-size", type=int, default=4)
+    parser.add_argument("--batch-size", type=int, default=2)
+    parser.add_argument("--grad-accum", type=int, default=2)
     parser.add_argument("--lr", type=float, default=1e-4)
+    parser.add_argument("--num-workers", type=int, default=2)
+    parser.add_argument("--amp", action="store_true", default=True)
+    parser.add_argument("--no-amp", dest="amp", action="store_false")
     parser.add_argument("--include-border", action="store_true", default=True)
     parser.add_argument("--no-border", dest="include_border", action="store_false")
     parser.add_argument("--output-dir", default="results/instance_mrcnn")
@@ -84,24 +89,16 @@ def main():
 
     train_loader = DataLoader(
         train_ds, batch_size=args.batch_size, shuffle=True,
-        collate_fn=collate_instance_batch, num_workers=2,
+        collate_fn=collate_instance_batch, num_workers=args.num_workers,
     )
     val_loader = DataLoader(
         val_ds, batch_size=args.batch_size, shuffle=False,
-        collate_fn=collate_instance_batch, num_workers=2,
+        collate_fn=collate_instance_batch, num_workers=args.num_workers,
     )
 
     model = build_pet_mask_rcnn(num_classes=2, pretrained=True).to(device)
 
-    dbg_imgs, dbg_tgts = next(iter(train_loader))
-    dbg_imgs = [img.to(device) for img in dbg_imgs[:4]]
-    dbg_tgts = _move_targets(dbg_tgts[:4], device)
-    model.train()
-    dbg_losses = model(dbg_imgs, dbg_tgts)
-    dbg_total = sum(dbg_losses.values())
-    if not torch.isfinite(dbg_total):
-        raise RuntimeError(f"Non-finite debug loss: {dbg_losses}")
-
+    scaler = torch.amp.GradScaler("cuda", enabled=(args.amp and device.type == "cuda"))
     optimizer = torch.optim.AdamW(
         [p for p in model.parameters() if p.requires_grad],
         lr=args.lr, weight_decay=1e-4,
@@ -114,23 +111,30 @@ def main():
     for epoch in range(1, args.epochs + 1):
         t0 = time.perf_counter()
         model.train()
+        optimizer.zero_grad(set_to_none=True)
         loss_sum = 0.0
         steps = 0
 
-        for images, targets in train_loader:
+        for step_idx, (images, targets) in enumerate(train_loader):
             images = [img.to(device) for img in images]
             targets = _move_targets(targets, device)
-            loss_dict = model(images, targets)
-            losses = sum(loss_dict.values())
 
-            optimizer.zero_grad()
-            losses.backward()
-            optimizer.step()
+            with torch.amp.autocast("cuda", enabled=(args.amp and device.type == "cuda")):
+                loss_dict = model(images, targets)
+                raw_loss = sum(loss_dict.values())
+                loss = raw_loss / max(args.grad_accum, 1)
 
-            loss_sum += float(losses.item())
+            scaler.scale(loss).backward()
+
+            if (step_idx + 1) % args.grad_accum == 0 or (step_idx + 1) == len(train_loader):
+                scaler.step(optimizer)
+                scaler.update()
+                optimizer.zero_grad(set_to_none=True)
+
+            loss_sum += float(raw_loss.item())
             steps += 1
 
-        val_iou = evaluate_val_pet_iou(model, val_loader, device)
+        val_iou = evaluate_val_pet_iou(model, val_loader, device, use_amp=args.amp)
         elapsed = time.perf_counter() - t0
         row = {
             "epoch": epoch,
@@ -150,6 +154,9 @@ def main():
         "pretrained": "COCO_DEFAULT",
         "num_classes": 2,
         "include_border": args.include_border,
+        "batch_size": args.batch_size,
+        "grad_accum": args.grad_accum,
+        "amp": args.amp,
         "lr": args.lr,
         "epochs": args.epochs,
         "best_val_pet_iou": best_val_iou,
