@@ -179,32 +179,3 @@ def test_mrmr_selects_informative_features_and_skips_zero_variance() -> None:
     assert 3 in sel and (1 in sel or 2 in sel)  # picks both independent signals, not {1, 2}
     assert res["num_zero_var_excluded"] == 1
     assert select_columns(X, sel).shape == (n, 2)
-
-
-def test_mrmr_selects_informative_features_and_skips_zero_variance() -> None:
-    from src.selection.feature_selection import fit_mrmr_on_train, select_columns
-
-    rng = np.random.default_rng(123)
-    y = np.repeat(np.arange(3, dtype=np.int64), 30)  # 90 samples, 3 classes
-    n = y.shape[0]
-
-    # Col 0: constant (zero variance -> must be excluded safely)
-    # Col 1: strong signal
-    # Col 2: near-duplicate of col 1 (redundant)
-    # Col 3: independent second strong signal
-    # Col 4..7: pure noise
-    c0 = np.full(n, 7.0)
-    c1 = y.astype(np.float64) * 5.0 + rng.normal(0, 0.2, size=n)
-    c2 = c1 + rng.normal(0, 0.01, size=n)
-    c3 = ((y == 1).astype(np.float64) * 5.0 - (y == 2).astype(np.float64) * 5.0) + rng.normal(0, 0.2, size=n)
-    noise = rng.normal(0, 1.0, size=(n, 4))
-    X = np.column_stack([c0, c1, c2, c3, noise])
-
-    res = fit_mrmr_on_train(X, y, k=2, n_jobs=1, show_progress=False)
-    sel = res["selected_indices"]
-    assert len(sel) == 2
-    assert len(set(sel)) == 2
-    assert 0 not in sel  # constant column excluded
-    assert 3 in sel and (1 in sel or 2 in sel)  # picks both independent signals, not {1, 2}
-    assert res["num_zero_var_excluded"] == 1
-    assert select_columns(X, sel).shape == (n, 2)

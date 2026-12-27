@@ -14,8 +14,8 @@ jupyter>=1.1
 ipykernel>=6.29
 nbconvert>=7.16
 
-# Milestone 1 feature selection (Member 3)
-# mrmr-selection>=0.2.8
+# Milestone 1 feature selection (Member 4)
+mrmr-selection>=0.2.8
 
 # PyTorch is required for the frozen Milestone 1 transformer backbone.
 torch>=2.4

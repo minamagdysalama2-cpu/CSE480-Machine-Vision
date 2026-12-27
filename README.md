@@ -287,3 +287,56 @@ python -m src.evaluation.m1_demo
 pytest -v tests/test_feature_matrix.py
 ```
 - **Reusable classification metrics (`src/evaluation/classification_metrics.py`):** `compute_classification_metrics(y_true, y_pred, num_classes=37, elapsed_seconds=...)` returns accuracy, macro-F1, weighted-F1, macro precision/recall, per-class F1, 37×37 confusion matrix, and timing.
+
+---
+
+## Member 4 — Milestone 1 Handoff (mRMR Feature Selection & NumPy 1-NN / K-NN)
+
+### From-Scratch NumPy Classifiers & TRAIN-Only Standardization (`src/classifiers/`, `src/selection/`)
+- **Standardization (`src/classifiers/standardization.py`):** `TrainStandardizer` fits `float64` per-feature mean and population std (`ddof=0`) strictly on `TRAIN` (`zero_var_eps=1e-12`).
+- **Vectorized Distances & K-NN (`src/classifiers/distance_metrics.py`, `src/classifiers/knn.py`):** Pure NumPy BLAS-backed Euclidean and Cosine distances (zero `scikit-learn` neighbors usage), stable neighbour sorting, uniform majority voting, and tie-breaking by the nearest neighbour among tied top-voted classes.
+- **mRMR Feature Selection (`src/selection/feature_selection.py`):** `mrmr-selection` (`mrmr_classif`, ANOVA F-statistic relevance / mean absolute Pearson redundancy, FCQ ratio formulation) fitted strictly on `TRAIN` over `ALL` (`2,968` dims) and evaluated on `VAL` across $k \in \{20, 50, 100\}$ using original feature values fed into the `ALL` K-NN setting (`K=15`, `cosine`).
+
+### Milestone 1 Classification & Selection Highlights (`results/tables/table_1_2_feature_sets.csv` – `table_1_5_cost.csv`)
+- **Best Milestone 1 Feature Set (`Table 1.2` & `Table 1.3`):** Frozen `ViT-B/16` (`backbone`, 768 dims) with `Cosine 9-NN` achieves **`92.53%` VAL accuracy** (`92.51%` Macro-F1) and **`90.52%` TEST accuracy** (`90.37%` Macro-F1), vs. `84.38%` VAL / `82.45%` TEST on unreduced `ALL` (`2,968` dims, `Cosine 15-NN`) and `16.44%` VAL / `11.50%` TEST on `all_handcrafted` (`2,100` dims, `Cosine 9-NN`).
+- **mRMR Selection on `ALL` (`Table 1.4`):** Selecting $k=100$ features (`VAL`-chosen from $\{20, 50, 100\}$) boosts `ALL` `TEST` accuracy from **`82.45%` (`2,968` dims) → `89.07%` (`100` dims)** (`+6.62 pp`) while cutting matrix memory `30×` (`83.2 MB → 2.8 MB`) and K-NN prediction latency `3.5×` (`1.19 → 0.34 ms/img`).
+- **Commands & Generated Outputs:**
+```bash
+python -m src.classifiers.experiments
+pytest -v tests/test_classifiers.py
+```
+  - Tables (`results/tables/`): `table_1_2_feature_sets.csv`, `table_1_3_knn_grid.csv`, `table_1_4_feature_selection.csv`, `table_1_5_cost.csv`, `m4_mrmr_val_results.json`, `member4_m1_experiment_log.json`, `member4_confusion_matrices.npz`
+  - Figures (`results/figures/`): `fig_09_val_accuracy_vs_k_knn.png`, `fig_10_val_accuracy_vs_k_mrmr.png`, `fig_11_confusion_matrices_m1.png`, `fig_11a_cm_backbone_test.png`
+  - Notebook: `notebooks/04_classification_results.ipynb`
+
+---
+
+## Member 3 — Milestone 2 Handoff (Pretrained Transformer Classifier — ViT-B/16)
+
+### Model Architecture & Common Classification Protocol (`src/classification/transformer/`)
+- **Architecture:** `TransformerClassifier` (`src/classification/transformer/model.py`) — ImageNet-pretrained `torchvision.models.vit_b_16` (`ViT_B_16_Weights.IMAGENET1K_V1`) with `16×16` patch projection (`196` tokens + `[CLS]` + learnable positional embedding), `12` Transformer encoder blocks (`hidden_dim=768`, `12` heads, `mlp_dim=3072`), final `encoder.ln`, and a newly attached 37-breed head (`Dropout(p=0.1) -> Linear(768, 37)`). Also supports `arch="swin_t"` (`Swin_T_Weights.IMAGENET1K_V1`).
+- **Input / Output:** `[B, 3, 224, 224]` ImageNet-normalized RGB tensors → `[B, 37]` unnormalized breed logits (`0..36`).
+- **Parameters & Size:** `85,827,109` total (`85.83M`, `327.40 MB` FP32; `29,989` trainable in linear-probe mode, `28.38M` in top-4 block partial fine-tuning, `42.56M` in top-6 block partial fine-tuning, `85.83M` in full fine-tuning).
+- **Training & Selection (`COMMON_CLASSIFICATION_PROTOCOL`):** Verified with an 8-image overfit sanity check (`loss 3.7554 → 0.0011`, `100.0%` accuracy), followed by 4 controlled `VAL` trials (`seed=42`, `CrossEntropyLoss`, `AdamW` + `CosineAnnealingLR`, `batch_size=32`, `max_epochs=15`, early stopping `patience=4` on `VAL` accuracy, AMP FP16).
+
+### ViT-B/16 Trial Results & Milestone 1 Comparison (`results/tables/transformer_classifier_trials.csv`)
+
+| Trial | Setting | Split | Best Epoch | Accuracy | Macro-F1 | Trainable Params | Train Time | Peak VRAM | Inference |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|
+| T1 | Frozen Backbone Linear Probe (`freeze=12/12`, `lr=1e-3`) | VAL | 10/14 | 94.84% | 94.87% | 0.03M | 931.2s | 733 MB | 6.00 ms/img |
+| T2 | Partial Fine-Tune Top-4 Blocks (`freeze=8/12`, `lr=1e-4`) | VAL | 6/10 | 95.92% | 95.98% | 28.38M | 486.9s | 1,435 MB | 7.87 ms/img |
+| T3 | Partial Fine-Tune Top-6 Blocks (`freeze=6/12`, `lr=1e-4`) | VAL | 7/11 | 95.24% | 95.33% | 42.56M | 575.4s | 1,923 MB | 7.76 ms/img |
+| **T4** | **Full Fine-Tune All 12 Blocks (`freeze=0/12`, `lr=3e-5`) (Selected)** | **VAL** | **7/11** | **96.20%** | **96.25%** | **85.83M** | **1,215.4s** | **3,406 MB** | **8.55 ms/img** |
+| **T4_TEST** | **Selected `ViT-B/16` (`T4`) — Single Authorized TEST Eval** | **TEST** | **7/11** | **93.84%** | **93.79%** | **85.83M** | **—** | **—** | **9.04 ms/img** |
+| M1_BEST_KNN | Milestone 1 Best K-NN (Frozen `ViT-B/16` + Cosine `K=9`) | TEST | — | 90.52% | 90.37% | 0 | 0.0s | — | — |
+
+- **Comparison vs. Milestone 1 Best K-NN & ResNet-50:** Fine-tuned `ViT-B/16` improves over Milestone 1's best frozen `ViT-B/16` `9-NN` by **`+3.67 pp` on `VAL` (`92.53% → 96.20%`)** and **`+3.33 pp` on `TEST` (`90.52% → 93.84%`)**, and outperforms `ResNet-50` (`C2`: `95.24%` VAL / `91.71%` TEST) by **`+0.96 pp` on `VAL`** and **`+2.13 pp` on `TEST`**.
+- **Checkpoint & Aligned TEST Predictions:** `models/transformer/best_vit_b_16.pt` (`sha256: f3759a46efe21db2...`, `327.46 MB`, git-ignored) and `results/tables/transformer_test_predictions.csv` (`3,669` rows aligned to `data/splits/test.csv`).
+- **Commands & Generated Outputs:**
+```bash
+python -m src.classification.transformer.train
+pytest -v tests/test_transformer_classifier.py
+```
+  - Tables (`results/tables/`): `transformer_classifier_trials.csv`, `transformer_training_history.csv`, `transformer_classifier_metrics.json`, `transformer_test_predictions.csv`
+  - Figures (`results/figures/`): `fig_m2_transformer_architecture.png`, `fig_m2_transformer_training_curves.png`, `fig_m2_transformer_confusion_matrix.png`, `fig_m2_transformer_predictions_vs_gt.png`
+  - Notebook: Section 3 of `notebooks/05_deep_learning.ipynb`
