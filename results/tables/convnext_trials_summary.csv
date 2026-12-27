@@ -1,0 +1,7 @@
+trial_id,trial_label,architecture,split,freeze_stages,lr,weight_decay,batch_size,dropout,epochs_run,best_epoch,loss,accuracy,macro_f1,weighted_f1,total_params,trainable_params,model_size_mb,training_time_sec,peak_gpu_memory_mb,inference_ms_per_image,is_selected
+N1,"Head Only (freeze=5, lr=1e-3)",convnext_tiny,VAL,5,0.001,0.0001,32,0.1,11,7,0.13928,0.95788,0.958008,0.957951,27848581,29989,106.23,202.17,489.54,3.3169,False
+N2,"Unfreeze Stage 4 (freeze=4, lr=3e-4)",convnext_tiny,VAL,4,0.0003,0.0001,32,0.2,11,7,0.14312,0.961957,0.962239,0.962138,27848581,15500581,106.23,202.03,775.73,3.2683,True
+N3,"Unfreeze Stages 3+4 (freeze=3, lr=1e-4)",convnext_tiny,VAL,3,0.0001,0.0001,32,0.2,7,3,0.16807,0.961957,0.962027,0.96192,27848581,26613541,106.23,128.62,1334.28,3.2394,False
+N4,"Full Fine-Tune (freeze=0, lr=1e-4)",convnext_tiny,VAL,0,0.0001,0.0001,32,0.2,11,7,0.15077,0.956522,0.956853,0.956725,27848581,27848581,106.23,207.73,2634.98,3.3438,False
+N5,"Full Fine-Tune Conservative (freeze=0, lr=5e-5)",convnext_tiny,VAL,0,5e-05,0.0001,32,0.2,11,7,0.15974,0.960598,0.961031,0.960891,27848581,27848581,106.23,202.95,2635.8,3.2744,False
+N2_TEST,Selected convnext_tiny (N2) — Single TEST Eval,convnext_tiny,TEST,4,0.0003,0.0001,32,0.2,11,7,0.22709,0.942764,0.942051,0.942571,27848581,15500581,106.23,202.03,775.73,3.1525,True

@@ -1,0 +1,14 @@
+group,label,test_accuracy,test_macro_f1,inference_ms_per_image,model_or_matrix_size_mb,training_time_sec
+Milestone 1,M1 color (3-NN),0.057781,0.057958,10.4324,3.028,0.0
+Milestone 1,M1 lbp (15-NN),0.077133,0.076192,10.9496,4.766,0.0
+Milestone 1,M1 glcm (5-NN),0.049605,0.048548,3.3443,1.121,0.0
+Milestone 1,M1 hog (15-NN),0.097302,0.093291,5.8518,49.452,0.0
+Milestone 1,M1 pooled_hog (3-NN),0.046607,0.046272,5.2983,0.505,0.0
+Milestone 1,M1 all_handcrafted (9-NN),0.115018,0.114331,29.5058,58.872,0.0
+Milestone 1,M1 bovw (5-NN),0.087217,0.083681,19.201,2.803,0.0
+Milestone 1,M1 backbone (9-NN),0.905151,0.903743,18.4218,21.53,0.0
+Milestone 1,M1 ALL (15-NN),0.824475,0.81967,66.4566,83.206,0.0
+Milestone 2 (Initial),M2 vit_b_16 (T4),0.938403,0.937868,9.0355,327.4,1215.44
+Milestone 2 (Initial),M2 convnext_tiny (N2),0.942764,0.942051,3.1525,106.23,202.03
+Milestone 2 (Initial),M2 resnet50 (C2),0.917144,0.916022,3.474,90.17,214.43
+Milestone 2 (Tuned),M2 Tuned vit_b_16 (RS16),0.935132,0.934175,3.1408,327.4,166.12

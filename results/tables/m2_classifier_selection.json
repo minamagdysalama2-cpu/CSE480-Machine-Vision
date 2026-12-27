@@ -1,0 +1,47 @@
+{
+  "timestamp_utc": "2026-12-27T21:01:18.096775+00:00",
+  "selection_rule": "Primary: highest VAL macro-F1; Tie-breaker: highest VAL accuracy. TEST metrics are strictly excluded from model ranking.",
+  "protocol_verified": {
+    "fixed_splits": {
+      "train": 2944,
+      "val": 736,
+      "test": 3669,
+      "num_classes": 37
+    },
+    "input_size": [
+      224,
+      224
+    ],
+    "max_initial_trials_per_model": 8,
+    "all_within_trial_cap": true
+  },
+  "selected_arch": "vit_b_16",
+  "selected_model": "ViT-B/16 (Transformer, Member 3)",
+  "selected_initial_trial": "T4",
+  "selected_val_macro_f1": 0.962539,
+  "selected_val_accuracy": 0.961957,
+  "ranking": [
+    {
+      "val_rank": 1,
+      "arch": "vit_b_16",
+      "model": "ViT-B/16 (Transformer, Member 3)",
+      "val_macro_f1": 0.962539,
+      "val_accuracy": 0.961957
+    },
+    {
+      "val_rank": 2,
+      "arch": "convnext_tiny",
+      "model": "ConvNeXt-Tiny (3rd Classifier, Member 4)",
+      "val_macro_f1": 0.962239,
+      "val_accuracy": 0.961957
+    },
+    {
+      "val_rank": 3,
+      "arch": "resnet50",
+      "model": "ResNet-50 (CNN, Member 2)",
+      "val_macro_f1": 0.952934,
+      "val_accuracy": 0.952446
+    }
+  ],
+  "table_2_1_path": "/content/CSE480-Machine-Vision/results/tables/table_2_1_classifiers.csv"
+}
