@@ -214,6 +214,46 @@ pytest -v tests/test_semantic_segmentation.py
 
 ---
 
+## Member 2 — Milestone 2 Handoff (Pretrained CNN Classifier — ResNet-50)
+
+### Shared Milestone 2 Classifier Training Protocol (Members 2, 3 & 4)
+- **Splits:** Fixed Milestone 1 splits (`TRAIN=2,944`, `VAL=736`, `TEST=3,669`), 37 breeds (`data/splits/`).
+- **Input & Normalization:** `224 × 224` RGB with ImageNet mean `(0.485, 0.456, 0.406)` and std `(0.229, 0.224, 0.225)`.
+- **TRAIN Augmentation:** `RandomResizedCrop(224, scale=(0.8, 1.0))`, `RandomHorizontalFlip(p=0.5)`, `ColorJitter(0.2, 0.2, 0.2, 0.05)`.
+- **VAL / TEST Transform:** `Resize(256)` → `CenterCrop(224)`.
+- **Loss / Optimizer / Scheduler:** `CrossEntropyLoss(label_smoothing=0.0)`, `AdamW`, `CosineAnnealingLR(T_max=15, eta_min=1e-6)`, `batch_size=32`, `max_epochs=15`, early stopping `patience=4` on `VAL accuracy` (`min_delta=1e-4`), `seed=42`, AMP FP16.
+
+### Model Architecture & Selection (`src/classification/cnn/`)
+- **Architecture:** `ResNet50BreedClassifier` (`torchvision.models.resnet50`, `ResNet50_Weights.IMAGENET1K_V2`) with new head `Dropout(p) -> Linear(2048, 37)`.
+- **Parameters & Size:** `23,583,845` total (`23.58M`, `90.17 MB` FP32). In the selected `C2` configuration (`freeze_stages=4`: `stem` + `layer1..3` frozen, `layer4` + `fc` trainable): `15,040,549` trainable / `8,543,296` frozen.
+- **Sanity Checks:** All 6 unit tests in `tests/test_cnn.py` pass; 8-image TRAIN overfit check passed (`loss 3.49825 → 0.00018`, `100%` accuracy in 35 steps).
+- **Hardware:** Kaggle NVIDIA Tesla T4 (14.56 GB VRAM, PyTorch `2.11.0+cu130`).
+
+### ResNet-50 Trial Results (`results/tables/cnn_trials_summary.csv`)
+
+| Trial | Setting | Split | Best Epoch | Accuracy | Macro-F1 | Trainable Params | Train Time | Inference |
+|---|---|---|---:|---:|---:|---:|---:|---:|
+| C1 | Head Only (`freeze=5`, `lr=1e-3`) | VAL | 5/9 | 94.97% | 95.02% | 75,813 | 173.0s | 3.58 ms/img |
+| **C2** | **Unfreeze L4 (`freeze=4`, `lr=3e-4`, `drop=0.2`) (Selected)** | **VAL** | **7/11** | **95.24%** | **95.29%** | **15,040,549** | **214.4s** | **3.57 ms/img** |
+| C3 | Unfreeze L3+L4 (`freeze=3`, `lr=3e-4`) | VAL | 14/15 | 93.75% | 93.84% | 22,138,917 | 297.9s | 3.52 ms/img |
+| C4 | Unfreeze L3+L4 (`freeze=3`, `lr=1e-4`) | VAL | 6/10 | 94.97% | 94.98% | 22,138,917 | 198.8s | 3.65 ms/img |
+| C5 | Full Fine-Tune (`freeze=0`, `lr=1e-4`) | VAL | 7/11 | 94.16% | 94.18% | 23,583,845 | 230.0s | 3.53 ms/img |
+| C6 | Full Fine-Tune (`freeze=0`, `lr=5e-5`, `wd=5e-4`, `drop=0.3`) | VAL | 7/11 | 94.84% | 94.87% | 23,583,845 | 228.4s | 3.71 ms/img |
+| **C2_TEST** | **Selected Model (Single TEST Eval)** | **TEST** | **7/11** | **91.71%** | **91.60%** | **15,040,549** | **—** | **3.47 ms/img** |
+
+- **Checkpoint (git-ignored, saved in Kaggle Output):** `models/cnn/best_resnet50.pt` (`sha256: 57ab43e73480...`, `90.26 MB`)
+- **Commands:**
+```bash
+python -m src.classification.cnn.train
+pytest -v tests/test_cnn.py
+```
+- **Generated Outputs:**
+  - Tables (`results/tables/`): `cnn_trials_summary.csv`, `cnn_training_history.csv`, `cnn_metrics.json`, `cnn_test_predictions.csv`
+  - Figures (`results/figures/`): `fig_m2_cnn_architecture.png`, `fig_m2_cnn_training_curves.png`, `fig_m2_cnn_confusion_matrix.png`, `fig_m2_cnn_predictions_vs_gt.png`
+  - Notebook: Section 2 of `notebooks/05_deep_learning.ipynb`
+
+---
+
 ## Member 5 — Milestone 1 Handoff (Feature Integration & Evaluation)
 
 ### Combined Feature Matrices & Per-Column Feature Dictionary (`features/combined/`)

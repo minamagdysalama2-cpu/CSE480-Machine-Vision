@@ -1,0 +1,8 @@
+trial_id,trial_label,split,freeze_stages,lr,weight_decay,dropout,epochs_run,best_epoch,accuracy,macro_f1,total_params,trainable_params,model_size_mb,training_time_sec,inference_ms_per_image,is_selected
+C1,"Head Only (freeze=5, lr=1e-3)",VAL,5,0.001,0.0001,0.0,9,5,0.949728,0.950158,23583845,75813,90.17,172.98,3.579,False
+C2,"Unfreeze L4 (freeze=4, lr=3e-4)",VAL,4,0.0003,0.0001,0.2,11,7,0.952446,0.952934,23583845,15040549,90.17,214.43,3.5742,True
+C3,"Unfreeze L3+L4 (freeze=3, lr=3e-4)",VAL,3,0.0003,0.0001,0.2,15,14,0.9375,0.938399,23583845,22138917,90.17,297.93,3.5196,False
+C4,"Unfreeze L3+L4 (freeze=3, lr=1e-4)",VAL,3,0.0001,0.0001,0.2,10,6,0.949728,0.949819,23583845,22138917,90.17,198.77,3.6545,False
+C5,"Full Fine-Tune (freeze=0, lr=1e-4)",VAL,0,0.0001,0.0001,0.2,11,7,0.941576,0.941837,23583845,23583845,90.17,229.98,3.5327,False
+C6,"Full Fine-Tune (freeze=0, lr=5e-5, wd=5e-4)",VAL,0,5e-05,0.0005,0.3,11,7,0.94837,0.948746,23583845,23583845,90.17,228.44,3.7072,False
+C2_TEST,"Selected (Unfreeze L4 (freeze=4, lr=3e-4)) — Single TEST Eval",TEST,4,0.0003,0.0001,0.2,11,7,0.917144,0.916022,23583845,15040549,90.17,214.43,3.474,True
