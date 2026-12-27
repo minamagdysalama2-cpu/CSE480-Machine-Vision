@@ -1,0 +1,17 @@
+{
+  "backbone": "maskrcnn_resnet50_fpn_v2",
+  "pretrained": "COCO_DEFAULT",
+  "num_classes": 2,
+  "epochs_completed": 1,
+  "best_val_pet_iou": 0.871781454661783,
+  "best_checkpoint": "/content/drive/MyDrive/CSE480_M2_instance_mrcnn/best_mask_rcnn.pt",
+  "note": "Interrupted during epoch 2 validation; evaluated on test split using best_mask_rcnn.pt",
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 0.2715469067055813,
+      "val_pet_iou": 0.871781454661783,
+      "elapsed_sec": 747.1770537069999
+    }
+  ]
+}

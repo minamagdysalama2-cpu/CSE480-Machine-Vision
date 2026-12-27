@@ -1,0 +1,9 @@
+{
+  "checkpoint": "/content/drive/MyDrive/CSE480_M2_instance_mrcnn/best_mask_rcnn.pt",
+  "checkpoint_epoch": 1,
+  "checkpoint_val_pet_iou": 0.871781454661783,
+  "num_test_samples": 3669,
+  "test_pet_iou": 0.880220747734229,
+  "test_pet_dice": 0.9320361824475025,
+  "note": "Computed directly from best_mask_rcnn.pt after KeyError in predict.py"
+}
